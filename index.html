@@ -86,7 +86,8 @@ form label{display:block;font-weight:700;margin-top:16px}form input:not([type=ch
  <label>料理名<input id="f-name" required maxlength="40"></label>
  <label>種類<select id="f-cat"><option>主食</option><option>主菜</option><option>副菜</option><option>汁もの</option><option>おやつ</option></select></label>
  <label>時間（分）<input id="f-min" type="number" inputmode="numeric" min="1" max="240"></label>
- <label>材料（1行にひとつ）<textarea id="f-ing" rows="5" required placeholder="にんじん 20g"></textarea></label>
+ <label>何食分の材料か（2歳児の1食で数える）<input id="f-sv" type="number" inputmode="numeric" min="1" max="30" placeholder="1"></label>
+ <label>材料（1行にひとつ、量も書くと栄養を計算できます）<textarea id="f-ing" rows="5" required placeholder="にんじん 20g"></textarea></label>
  <label>作り方（1行にひとつ）<textarea id="f-steps" rows="5" required></textarea></label>
  <label>切り方・メモ<textarea id="f-memo" rows="2"></textarea></label>
  <p style="font-weight:700;margin-top:16px">キーワード</p><div class="row" id="f-kw"></div>
@@ -327,7 +328,166 @@ async function boot(){if(room&&FB){try{db=await fbDb(room)}catch{setLive('ng')}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&subDay!==day()){if(db)subPlan();draw()}});
 const avoid=()=>S.settings.family?.avoid||[];
 const ok=r=>!(r.al||[]).some(a=>avoid().includes(a));
-const owns=()=>Object.entries(S.own).map(([id,o])=>({id,own:1,n:o.n,c:o.c,t:o.t,ings:o.ings||[],st:o.st||[],cut:o.cut,al:o.al||[],k:o.k||[],f:'',v:['dice','#f3c98a','#fff4dc','#d98b52']}));
+/* 自分のレシピの栄養。材料の文から食品と量を読み取る。[名前, 100gあたり kcal・たんぱく質・カルシウム・鉄・食物繊維・食塩, 小さじ1のg, 1個などの可食部g]。上から順に最初に合ったものを使う */
+const FT=[[/ごま油|ゴマ油|胡麻油/,[890,0,1,.1,0,0],4],
+[/ツナ.*(食塩不使用|無塩)|(食塩不使用|無塩).*ツナ/,[70,16,5,.6,0,0],5,{'缶':70}],
+[/ツナ.*(油|オイル)/,[265,17.7,4,.5,0,.9],4,{'缶':70}],
+[/ツナ|シーチキン/,[70,16,5,.6,0,.5],5,{'缶':70}],
+[/マヨ/,[669,1.4,8,.3,0,1.9],4],
+[/塩(鮭|ざけ|さけ|サケ)/,[183,22.4,16,.3,0,1.8],0,{'切れ':80}],
+[/鮭(?!フレーク)|サーモン|さけ(?!る)|サケ/,[124,22.3,14,.5,0,.2],0,{'切れ':80}],
+[/(たら|タラ|鱈)(?!こ|コ)/,[72,17.6,32,.2,0,.3],0,{'切れ':80}],
+[/さわら|サワラ|鰆/,[161,20.1,13,.8,0,.2],0,{'切れ':80}],
+[/ぶり|ブリ|鰤/,[222,21.4,5,1.3,0,.1],0,{'切れ':80}],
+[/さば(?!缶)|サバ(?!缶)|鯖(?!缶)/,[211,20.6,6,1.2,0,.3],0,{'切れ':80}],
+[/かれい|カレイ/,[89,19.6,43,.2,0,.3],0,{'切れ':80}],
+[/あじ(?!つけ)|アジ|鯵/,[108,19.7,12,.9,0,.3],0],
+[/えび|エビ|海老/,[78,18.7,56,1,0,.6],0],
+[/しらす|シラス/,[80,17.6,190,.3,0,2.1],2],
+[/豆乳/,[44,3.6,15,1.2,.2,0],5.15],
+[/牛乳|ミルク/,[61,3.3,110,.02,0,.1],5.15],
+[/ヨーグルト/,[56,3.6,120,0,0,.1],5],
+[/生クリーム|ホイップ/,[404,1.9,49,.1,0,.1],5],
+[/粉チーズ|パルメザン/,[445,44,1300,.4,0,3.8],2],
+[/ピザ用|とろけるチーズ|シュレッド/,[356,25.8,680,.3,0,2],2,{'枚':18}],
+[/チーズ/,[313,22.7,630,.3,0,2.8],0,{'枚':18,'個':18}],
+[/(無塩|食塩不使用).*バター|バター.*(無塩|食塩不使用)/,[720,.5,14,.4,0,0],4],
+[/バター/,[700,.6,15,.1,0,1.9],4],
+[/合い?[び挽]/,[230,17.4,6,1.7,0,.15],0],
+[/牛.*(ひき|挽|ミンチ)/,[251,17.1,6,2.4,0,.2],0],
+[/豚.*(ひき|挽|ミンチ)/,[209,17.7,6,1,0,.1],0],
+[/(鶏|とり).*(ひき|挽|ミンチ)/,[171,17.5,8,.8,0,.1],0],
+[/ひき肉|挽き?肉|ミンチ/,[230,17.4,6,1.7,0,.15],0],
+[/ささみ|ササミ/,[98,23.9,4,.3,0,.1],0,{'本':45}],
+[/(鶏|とり).*(むね|胸)/,[105,23.3,4,.3,0,.1],0,{'枚':250}],
+[/鶏(?!卵|が?ら|ガラ)|とり肉/,[190,16.6,5,.6,0,.2],0,{'枚':250}],
+[/豚.*(バラ|ばら)/,[366,14.4,3,.6,0,.1],0,{'枚':20}],
+[/豚.*ロース/,[248,19.3,4,.3,0,.1],0,{'枚':20}],
+[/豚/,[171,20.5,4,.7,0,.1],0,{'枚':20}],
+[/牛/,[148,19.6,3,2.4,0,.1],0,{'枚':30}],
+[/ベーコン/,[400,12.9,6,.6,0,2],0,{'枚':18}],
+[/ハム/,[211,18.6,4,.5,0,2.3],0,{'枚':12}],
+[/ウインナー|ウィンナー|ソーセージ/,[319,11.5,6,.5,0,1.9],0,{'本':20}],
+[/高野豆腐|凍り豆腐/,[496,50.5,630,7.5,2.5,1.1],0,{'個':16,'枚':16}],
+[/厚揚げ|生揚げ/,[143,10.7,240,2.6,.7,0],0,{'枚':150}],
+[/油揚げ/,[377,23.4,310,3.2,1.3,0],0,{'枚':30}],
+[/木綿/,[73,7,93,1.5,1.1,0],0,{'丁':300}],
+[/豆腐/,[56,5.3,75,1.2,.9,0],0,{'丁':300}],
+[/納豆/,[185,16.6,59,2.6,5.9,0],0,{'パック':40}],
+[/きな粉|きなこ|黄粉/,[456,37.5,180,6.2,15.3,0],2],
+[/大豆/,[124,12.9,100,1.8,6.8,.5],0],
+[/枝豆/,[143,13,76,2.5,7.3,0],0],
+[/(卵|たまご|玉子)(?!豆腐|焼)/,[142,12.2,46,1.5,0,.4],0,{'個':50}],
+[/焼きそば|中華麺|中華めん/,[162,4.9,10,.4,3.1,.3],0,{'玉':150}],
+[/うどん/,[95,2.6,6,.2,1.3,.3],0,{'玉':200}],
+[/そうめん|素麺/,[333,9.5,17,.6,2.5,3.8],0,{'束':50}],
+[/マカロニ|スパゲ|パスタ/,[347,12.9,18,1.4,5.4,0],0],
+[/オートミール/,[350,13.7,47,3.9,9.4,0],2],
+[/コーンフレーク/,[380,7.8,1,.9,2.4,2.1],0],
+[/パン粉/,[369,14.6,33,1.4,4,1.2],1],
+[/ホットケーキミックス|パンケーキミックス/,[360,7.8,100,.5,1.8,1],3],
+[/ロールパン/,[309,10.1,44,.7,2,1.2],0,{'個':30}],
+[/パン(?!ケーキ|プキン)/,[248,8.9,22,.5,4.2,1.2],0,{'枚':60}],
+[/米粉/,[356,6,6,.1,.6,0],3],
+[/小麦粉|薄力粉/,[349,8.3,20,.5,2.5,0],3],
+[/片栗粉|かたくり粉/,[338,.1,10,.6,0,0],3],
+[/玄米/,[152,2.8,7,.6,1.4,0],0,{'杯':150,'膳':150}],
+[/ごはん|ご飯/,[156,2.5,3,.1,1.5,0],0,{'杯':150,'膳':150}],
+[/^米(?!油|酢|みそ|味噌|こうじ|麹)|お米|白米/,[342,6.1,5,.8,.5,0],0],
+[/春雨|はるさめ/,[344,.2,20,.5,4.1,0],0],
+[/切り?干し?大根/,[280,9.7,500,3.1,21.3,.5],0],
+[/大根(?!の?葉)|だいこん/,[15,.4,23,.2,1.3,0],0,{'本':850}],
+[/にんじん|人参|ニンジン/,[30,.8,26,.2,2.4,.1],0,{'本':135}],
+[/(玉|たま)(ねぎ|ネギ|葱)|タマネギ|たまねぎ/,[33,1,17,.3,1.5,0],0,{'個':190}],
+[/ねぎ|ネギ|葱/,[35,1.4,36,.3,2.5,0],0,{'本':70}],
+[/チンゲン/,[9,.6,100,1.1,1.2,.1],0,{'株':100}],
+[/白菜|はくさい/,[13,.8,43,.3,1.3,0],0,{'枚':90}],
+[/キャベツ/,[21,1.3,43,.3,1.8,0],0,{'枚':50,'個':1000}],
+[/レタス/,[11,.6,19,.3,1.1,0],0,{'枚':30}],
+[/小松菜|こまつな/,[13,1.5,170,2.8,1.9,0],0,{'株':40}],
+[/ほうれん(草|そう)|ホウレン/,[18,2.2,49,2,2.8,0],0,{'株':25}],
+[/水菜/,[23,2.2,210,2.1,3,.1],0],
+[/にら|ニラ/,[18,1.7,48,.7,2.7,0],0],
+[/かぼちゃ|南瓜|カボチャ/,[78,1.9,15,.5,3.5,0],0],
+[/ブロッコリー/,[37,5.4,50,1.3,5.1,0],0,{'房':15}],
+[/(ミニ|プチ)トマト/,[20,.7,7,.2,1,0],0,{'個':12}],
+[/トマト(?!ソース|ピュ|ペースト|ケチャップ|ジュース)/,[20,.7,7,.2,1,0],0,{'個':145}],
+[/赤ピーマン|パプリカ/,[28,1,7,.4,1.6,0],0,{'個':130}],
+[/ピーマン/,[20,.9,11,.4,2.3,0],0,{'個':30}],
+[/なす|ナス|茄子/,[18,1.1,18,.3,2.2,0],0,{'本':70}],
+[/きゅうり|キュウリ|胡瓜/,[13,1,26,.3,1.1,0],0,{'本':98}],
+[/ズッキーニ/,[16,1.3,24,.5,1.3,0],0,{'本':200}],
+[/とうがん|冬瓜/,[15,.5,19,.2,1.3,0],0],
+[/アスパラ/,[21,2.6,19,.7,1.8,0],0,{'本':18}],
+[/いんげん|インゲン/,[23,1.8,48,.7,2.4,0],0,{'本':7}],
+[/オクラ/,[26,2.1,92,.5,5,0],0,{'本':8}],
+[/れんこん|レンコン|蓮根/,[66,1.9,20,.5,2,.1],0],
+[/ごぼう|ゴボウ|牛蒡/,[58,1.8,46,.7,5.7,0],0,{'本':160}],
+[/もやし/,[15,1.7,10,.2,1.3,0],0,{'袋':200}],
+[/かぶ(?!の?葉)|カブ/,[19,.6,24,.2,1.4,0],0,{'個':80}],
+[/グリ[ー]?ンピース/,[80,5.8,27,1.6,9.3,0],0],
+[/コーンクリーム|クリームコーン|コーン.*クリーム/,[82,1.7,2,.4,1.8,.7],5],
+[/コーン(?!スープ|スターチ)|とうもろこし/,[78,2.3,2,.4,3.3,.5],4],
+[/さつまいも|サツマイモ|さつま芋/,[126,1.2,36,.6,2.2,0],0,{'本':220}],
+[/じゃがいも|ジャガイモ|じゃが芋/,[59,1.8,4,.4,8.9,0],0,{'個':135}],
+[/里いも|里芋|さといも/,[53,1.5,10,.5,2.3,0],0,{'個':50}],
+[/長いも|長芋|山芋/,[64,2.2,17,.4,1,0],0],
+[/しめじ|シメジ/,[22,2.7,1,.5,3.5,0],0,{'パック':90}],
+[/しいたけ|シイタケ|椎茸/,[25,3.1,1,.4,4.9,0],0,{'個':12,'枚':12}],
+[/えのき/,[34,2.7,0,1.1,3.9,0],0,{'袋':85}],
+[/(乾|カット).*(わかめ|ワカメ)|(わかめ|ワカメ).*(乾|カット)/,[186,17.9,870,6.5,39.2,23.5],0],
+[/わかめ|ワカメ/,[17,1.3,76,.6,3.2,.8],0],
+[/ひじき|ヒジキ/,[180,9.2,1000,6.2,51.8,4.7],0],
+[/青のり|青海苔|あおのり/,[249,29.4,750,77,35.2,8.1],0.4],
+[/のり|海苔/,[297,41.4,280,11,36,1.3],0,{'枚':3}],
+[/りんご|リンゴ/,[53,.1,3,.1,1.4,0],0,{'個':210}],
+[/バナナ/,[93,1.1,6,.3,1.1,0],0,{'本':100}],
+[/いちご|イチゴ|苺/,[31,.9,17,.3,1.4,0],0,{'個':15}],
+[/みかん.*缶/,[63,.5,8,.4,.5,0],0],
+[/みかん/,[49,.7,21,.2,1,0],0,{'個':75}],
+[/キウイ/,[51,1,26,.3,2.6,0],0,{'個':85}],
+[/減塩.*(しょうゆ|醤油|しょう油)|(しょうゆ|醤油|しょう油).*減塩/,[68,8.1,31,2.1,0,8.3],6],
+[/しょうゆ|醤油|しょう油/,[77,7.7,29,1.7,0,14.5],6],
+[/みりん/,[241,.3,2,0,0,0],6],
+[/みそ|味噌/,[182,12.5,100,4,4.9,12.4],6],
+[/ケチャップ/,[106,1.6,16,.5,1.7,3.1],6],
+[/めんつゆ.*(濃縮|倍)/,[98,4.5,16,.8,0,9.9],5.5],
+[/めんつゆ/,[44,2.2,8,.4,0,3.3],5],
+[/中濃|ウスター|とんかつソース|お好み.*ソース|^ソース/,[132,.8,61,1.7,1,5.8],6],
+[/カレー(ルウ|ルー)/,[474,6.5,90,3.5,6.4,10.6],0,{'個':20,'かけ':20}],
+[/(ハヤシ|シチュー)(ルウ|ルー)/,[501,5.8,30,1,2.5,10.7],0,{'個':20,'かけ':20}],
+[/カレー粉/,[338,13,540,29,36.9,.1],2],
+[/コンソメ|ブイヨン/,[233,7,26,.4,.3,43.2],3,{'個':5}],
+[/だしの素|顆粒.*だし|だし.*顆粒|ほんだし/,[223,24.2,42,1,0,40.6],3],
+[/だし汁|出汁|^だし|昆布だし|かつおだし/,[2,.3,3,0,0,.1],5],
+[/砂糖|きび糖|てんさい糖/,[391,0,1,0,0,0],3],
+[/はちみつ|ハチミツ|蜂蜜/,[329,.3,4,.2,0,0],7],
+[/すりごま|ごま|ゴマ|胡麻/,[605,20.3,1200,9.9,12.6,0],2],
+[/かつお節|鰹節|かつおぶし|おかか/,[332,77.1,28,5.5,0,.3],0,{'袋':2.5,'パック':2.5}],
+[/ベーキングパウダー/,[150,0,2400,.1,0,17.3],4],
+[/オリーブ|サラダ油|米油|なたね油|菜種油|植物油|^油|こめ油/,[886,0,0,0,0,0],4],
+[/しょうが|生姜/,[28,.9,12,.5,2.1,0],5,{'片':10,'かけ':10}],
+[/にんにく|ニンニク/,[129,6.4,14,.8,6.2,0],5,{'片':5,'かけ':5}],
+[/大葉|しそ|青じそ/,[32,3.9,230,1.7,7.3,0],0,{'枚':1}],
+[/酢/,[37,.1,2,0,0,0],5],
+[/酒(?!粕|かす)/,[107,.4,3,0,0,0],5],
+[/塩(?!こうじ|麹|昆布|分)/,[0,0,22,0,0,99.1],6]];
+const QN='(\\d+(?:\\.\\d+)?(?:/\\d+)?(?:(?:と|\\s+)\\d+/\\d+)?)',QR=k=>new RegExp(k.replace('N',QN),'i');
+const Q={g:QR('N\\s*(kg|g|グラム)'),ml:QR('N\\s*(?:ml|cc)'),sp:QR('(大さじ|大匙|小さじ|小匙|カップ|大(?=\\s*\\d)|小(?=\\s*\\d))\\s*N(?!\\s*[個本枚株/\\d])'),cup:QR('N\\s*カップ'),pc:QR('N\\s*(個|本|枚|丁|切れ|株|パック|房|杯|膳|片|かけ|玉|束|袋|缶|つ)(?!切)')};
+const qn=x=>x.trim().split(/と|\s+/).reduce((t,p)=>{const[a,b]=p.split('/');return t+(b?a/b:+a)},0);
+// 1行を読む。水は null、計算できれば {f,g}、できなければ {why}
+function readIng(line){const t=line.normalize('NFKC').replace(/⁄/g,'/').replace(/(\d+(?:\.\d+)?)\s*[~〜-]\s*(\d+(?:\.\d+)?)(?!\/)/g,(_,a,b)=>String((+a+ +b)/2)).split(/または|もしくは/)[0].trim(),n=t.replace(/^[-・●○◎★☆◆※]*\s*(?:[A-Z]\s*[:.)]?\s*)?/,'');
+ if(/^(水|お?湯|熱湯|氷)(?!菜)/.test(n))return null;if(/ジュース|スープの?素|ベビーフード|粉ミルク|甘酒|ピーナ|ナッツ|ドレッシング|だれ|たれ|フレーク(?!ライト)/.test(n)&&!/コーンフレーク|ツナ/.test(n))return{why:'食品が不明'};
+ const f=FT.find(x=>x[0].test(n));if(!f)return{why:'食品が不明'};const[,,sp,pc={}]=f;let m;
+ if(m=n.match(Q.g))return{f,g:qn(m[1])*(/kg/i.test(m[2])?1000:1)};if(m=n.match(Q.ml))return{f,g:qn(m[1])*(sp?sp/5:1)};
+ if((m=n.match(Q.sp))&&sp)return{f,g:qn(m[2])*sp*(m[1]==='カップ'?40:m[1][0]==='大'?3:1)};if((m=n.match(Q.cup))&&sp)return{f,g:qn(m[1])*sp*40};
+ if(m=n.match(Q.pc)){const u=m[2]==='つ'?'個':m[2];let w=pc[u];const c=n.match(/(\d+)枚切/);if(c&&u==='枚')w=360/c[1];if(u==='杯'&&w&&/子ども|こども|子供|幼児/.test(n))w=100;if(w)return{f,g:qn(m[1])*w}}
+ if(sp&&/少々|少量/.test(n))return{f,g:sp*.1};if(sp&&/ひとつまみ|一つまみ/.test(n))return{f,g:sp/6};return{why:'量が不明'}}
+const NC=new WeakMap();
+function ownNu(o){let c=NC.get(o);if(c)return c;const v=[0,0,0,0,0,0],miss=[];let ok=0;for(const l of o.ings||[]){const x=readIng(String(l));if(!x)continue;if(x.why){miss.push(l+'（'+x.why+'）');continue}ok++;x.f[1].forEach((a,i)=>v[i]+=a*x.g/100)}
+ c={v,miss,ok};NC.set(o,c);return c}
+const ownN=o=>{const c=ownNu(o),n=+o.sv||0;return c.ok&&n?{nu:c.v.slice(0,5).map(x=>x/n),salt:c.v[5]/n}:{}};
+const owns=()=>Object.entries(S.own).map(([id,o])=>({...ownN(o),o,sv:+o.sv||0,id,own:1,n:o.n,c:o.c,t:o.t,ings:o.ings||[],st:o.st||[],cut:o.cut,al:o.al||[],k:o.k||[],f:'',v:['dice','#f3c98a','#fff4dc','#d98b52']}));
 const find=id=>R.find(r=>r.id===id)||owns().find(r=>r.id===id);
 /* 料理の絵 */
 function art(v,big){const[f,a,b,c]=v,P=[[36,40],[58,34],[70,52],[48,56],[32,62],[62,70],[46,74],[78,66],[24,50],[52,44]];
@@ -372,9 +532,9 @@ function drawPlan(){const m=menu();$('date').textContent=new Date().toLocaleDate
  $('meals').innerHTML=Object.entries(MEALS).map(([k,v])=>`<button class="chip" data-meal="${k}" aria-pressed="${k===meal}">${v[0]}</button>`).join('');
  $('tray').innerHTML=MEALS[meal][1].map(s=>{const r=m[s[0]];return r?`<div class="dish"><a href="#r-${esc(r.id)}">${art(r.v)}${esc(r.n)}</a>${pool(s).length>1?`<button data-swap="${s[0]}" aria-label="${esc(r.n)}を別の料理に変える">変える</button>`:''}</div>`:`<div class="dish"><p style="padding:24px 4px">${s[1]}は条件に合うレシピがありません</p></div>`}).join('');
  const w=moodOf(meal);$('moodm').textContent=MEALS[meal][0]==='おやつ'?'おやつ':MEALS[meal][0]+'ごはん';$('moods').innerHTML=KS.map(k=>`<button class="chip" data-mood="${k}" aria-pressed="${w.includes(k)}">${k}</button>`).join('')+'<button class="chip" data-again>別の組み合わせ</button>';
- const all=Object.values(m),mk=useMilk(),no=all.filter(r=>r.own).length,t=all.reduce((s,r)=>s+(r.salt||0),0)+(mk?.2:0);
+ const all=Object.values(m),mk=useMilk(),mine=all.filter(r=>r.own),no=mine.filter(r=>!r.nu).length,part=mine.filter(r=>r.nu&&ownNu(r.o).miss.length).length,t=all.reduce((s,r)=>s+(r.salt||0),0)+(mk?.2:0);
  $('nut').innerHTML=NT.map((_,j)=>nrow(j,all.reduce((s,r)=>s+(r.nu?r.nu[j]:0),0)+(mk?MILK[j]:0))).join('')+`<li><div><b>食塩</b><span>${t.toFixed(1)}g<small>／2.5〜3.0g未満</small></span></div><div class="bar" aria-hidden="true"><i style="width:${Math.min(100,t/3.75*100)}%"></i><b style="left:${2.5/3.75*100}%"></b></div></li>`;
- $('nown').textContent=no?'自分のレシピ'+no+'品の栄養は含まれていません。':'';$('milkp').hidden=avoid().includes('乳');$('milk').setAttribute('aria-pressed',mk);
+ $('nown').textContent=(no?'自分のレシピ'+no+'品の栄養は含まれていません。レシピの画面で「何食分か」を選ぶか、材料の量を書くと計算できます。':'')+(part?'自分のレシピ'+part+'品は、一部の材料を除いて計算しています。':'');$('milkp').hidden=avoid().includes('乳');$('milk').setAttribute('aria-pressed',mk);
  $('avoid').innerHTML=AL.map(a=>`<button class="chip" data-av="${a}" aria-pressed="${avoid().includes(a)}">${a}</button>`).join('')}
 function drawList(){const q=$('q').value.trim();
  $('cats').innerHTML=['すべて','主食','主菜','副菜','汁もの','おやつ','お気に入り','自分の'].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
@@ -387,6 +547,7 @@ function drawList(){const q=$('q').value.trim();
 const FR=[[.1,'少々'],[.25,'1/4'],[1/3,'1/3'],[.5,'1/2'],[2/3,'2/3'],[.75,'3/4'],[1,'1']];
 const frac=x=>{let w=Math.floor(x+.04),f=x-w;if(f<.06)return''+w;const b=FR.slice(w?1:0).reduce((p,c)=>Math.abs(c[0]-f)<Math.abs(p[0]-f)?c:p);return b[0]===1?''+(w+1):w?w+'と'+b[1]:b[1]};
 function amt(n,x){const u=ING[n]?.[0]||'';if(u==='g'||u==='ml')return(x<10?Math.round(x*2)/2:Math.round(x))+u;if(u==='個')return frac(x)+'個';if(x>=3)return'大さじ'+frac(x/3);const f=frac(x);return f==='少々'?f:'小さじ'+f}
+function ownBox(r){const c=ownNu(r.o),n=r.sv;return `<div class="row" style="justify-content:space-between;margin:10px 0"><b>この材料は何食分？</b><div class="step"><button data-sv="-1" aria-label="食分を減らす">−</button><b>${n?n+'食分':'未選択'}</b><button data-sv="1" aria-label="食分を増やす">＋</button></div></div><p class="s">2歳児が1回に食べる量で数えます。大人1人分は、2歳児の約2食分がめやすです。</p>${!n?'<p style="margin-top:8px;font-weight:700">＋を押して何食分か選ぶと、1食分の栄養が出ます。</p>':''}${!c.ok?'<p style="margin-top:8px;font-weight:700">計算できる材料がありません。「にんじん 20g」のように量を書いてください。</p>':''}${c.miss.length?`<p style="margin-top:8px"><b>計算に入っていない材料：</b>${esc(c.miss.join('、'))}。その分、実際より少なく出ています。</p>`:''}`}
 function drawDetail(){const r=find(cur);if(!r){$('detail').innerHTML='<div class="w view"><h1>レシピが見つかりません</h1><p><a href="#recipes" style="color:inherit">レシピ一覧へ</a></p></div>';return}
  const n=por[r.id]||r.d||1,k=S.mark[r.id]||{},bad=(r.al||[]).filter(a=>avoid().includes(a));
  $('detail').innerHTML=`<div class="top"><div class="w"><a href="#recipes" style="color:inherit;font-weight:700;display:inline-block;padding:8px 0">レシピ一覧へ</a>${art(r.v)}<h1 style="margin-top:12px">${esc(r.n)}</h1><p>${esc(r.c)}${r.t?'・約'+esc(r.t)+'分':''}${r.salt!=null?'・食塩 約'+r.salt.toFixed(1)+'g（1食）':''}</p></div></div><div class="w">
@@ -397,7 +558,7 @@ function drawDetail(){const r=find(cur);if(!r){$('detail').innerHTML='<div class
  <ul class="ing">${r.own?r.ings.map(i=>`<li>${esc(i)}</li>`).join(''):r.ing.map(i=>`<li><span>${i[0]}</span><span>${amt(i[0],i[1]*n)}</span></li>`).join('')}</ul>
  <p style="margin:14px 0"><button class="main" data-buy>買い物リストへ</button></p><p class="s">アレルゲン：${r.al.length?esc(r.al.join('・')):r.own?'未入力':'対象の食材なし'}。加工品は表示も確認してください。</p></div>
  <div><h2>作り方</h2><ol class="st">${r.st.map((s,i)=>`<li><button data-st="${i}" aria-pressed="${!!done[r.id+i]}"><span>${esc(s)}</span></button></li>`).join('')}</ol>${r.f.includes('f')?'<p class="s">冷凍するときは1食ずつ小分けにして、1〜2週間で使い切り、中まで熱くなるよう再加熱してから冷まします。</p>':''}</div></div>
- <div class="blk"><h2>栄養（1食分）</h2>${r.own?'<p class="s" style="margin-top:6px">自分のレシピの栄養は計算していません。</p>':`<ul class="ing" style="margin-top:6px">${NT.map((x,j)=>`<li><span>${x[0]}</span><span>${r.nu[j].toFixed(x[2])}${x[1]}${x[3]?`<span class="s">（1日の約${Math.round(r.nu[j]/x[3]*100)}%）</span>`:''}</span></li>`).join('')}<li><span>食塩</span><span>${r.salt.toFixed(1)}g</span></li></ul><p class="s" style="margin-top:8px">％は1〜2歳の女の子の1日分のめやすに対する割合です。日本食品標準成分表2020年版（八訂）をもとにした概算です。</p>`}</div>
+ <div class="blk"><h2>栄養（1食分）</h2>${r.own?ownBox(r):''}${!r.nu?'':`<ul class="ing" style="margin-top:6px">${NT.map((x,j)=>`<li><span>${x[0]}</span><span>${r.nu[j].toFixed(x[2])}${x[1]}${x[3]?`<span class="s">（1日の約${Math.round(r.nu[j]/x[3]*100)}%）</span>`:''}</span></li>`).join('')}<li><span>食塩</span><span>${r.salt.toFixed(1)}g</span></li></ul><p class="s" style="margin-top:8px">％は1〜2歳の女の子の1日分のめやすに対する割合です。日本食品標準成分表2020年版（八訂）をもとにした概算です。${r.own?'1個や1本の重さは標準的な大きさで計算しています。':''}</p>`}</div>
  <div class="blk"><h2>食べ具合</h2><div class="row" style="margin-top:10px">${['よく食べた','少し食べた','食べなかった'].map(x=>`<button class="chip" data-re="${x}" aria-pressed="${k.react===x}">${x}</button>`).join('')}</div>${k.at?`<p class="s" style="margin-top:8px">${esc(k.at)} に記録</p>`:''}</div></div>`}
 function drawShop(){const l=Object.entries(S.shop).sort((a,b)=>(a[1].done?1:0)-(b[1].done?1:0)||String(a[1].n).localeCompare(b[1].n,'ja'));
  $('shopl').innerHTML=l.map(([id,x])=>`<li><button class="t" data-ck="${esc(id)}" aria-pressed="${!!x.done}"><span>${esc(x.n)}</span><span>${x.x?esc(amt(x.n,+x.x)):''}</span></button><button class="x" data-rm="${esc(id)}" aria-label="${esc(x.n)}を消す">×</button></li>`).join('')||'<li style="padding:18px 0">まだ何もありません。献立やレシピから材料を追加できます。</li>'}
@@ -441,7 +602,7 @@ function parse(t){const o={ing:[],st:[],cut:[],al:[]},H=[['n',/^(料理名|レ�
 const setW=t=>{$('f-warn').hidden=!t;$('f-warn').textContent=t};
 function fromAi(){const o=parse($('ai-a').value);if(!o.n||!o.ing.length||!o.st.length){say('料理名、材料、作り方が読み取れませんでした。答え全体を貼りつけてください');return}
  $('rf').reset();editing='';const it=o.ing.join('\n'),al=AL.filter(a=>ALW[a].test(it)||o.al.join(' ').includes(a)),cats=[...$('f-cat').options].map(x=>x.value);
- $('f-name').value=o.n.slice(0,40);$('f-cat').value=cats.find(c=>(o.c||'').includes(c))||$('ai-cat').value;$('f-min').value=(o.t||'').normalize('NFKC').match(/\d+/)?.[0]||'';$('f-ing').value=it;$('f-steps').value=o.st.join('\n');$('f-memo').value=o.cut.join('\n');
+ $('f-name').value=o.n.slice(0,40);$('f-cat').value=cats.find(c=>(o.c||'').includes(c))||$('ai-cat').value;$('f-min').value=(o.t||'').normalize('NFKC').match(/\d+/)?.[0]||'';$('f-sv').value=1;$('f-ing').value=it;$('f-steps').value=o.st.join('\n');$('f-memo').value=o.cut.join('\n');
  AL.forEach((a,i)=>$('f-al-'+i).checked=al.includes(a));KS.forEach((k,i)=>$('f-k-'+i).checked=aik.includes(k));
  const ng=[...new Set((o.n+'\n'+it).match(NG)||[])],bad=al.filter(a=>avoid().includes(a));
  setW((bad.length?'「使わない食材」の'+bad.join('・')+'が入っています。このままでは一覧に出ません。':'')+(ng.length?'のどに詰まりやすい、または調理に注意がいる食材があります（'+ng.join('・')+'）。安全メモを見てください。':'')+'AIの答えには間違いがあります。材料、アレルゲン、大きさ、加熱を確かめてから保存してください。');
@@ -449,7 +610,7 @@ function fromAi(){const o=parse($('ai-a').value);if(!o.n||!o.ing.length||!o.st.l
 function draw(){({share:drawShare,ai:drawAi,plan:drawPlan,recipes:drawList,detail:drawDetail,shop:drawShop}[view]||(()=>{}))()}
 let editing='';
 function route(){const h=location.hash.slice(1)||'plan',was=view;cur='';view='plan';
- if(h.startsWith('r-')){view='detail';cur=h.slice(2)}else if(h==='add'||h.startsWith('edit-')){view='add';const id=h.startsWith('edit-')?h.slice(5):'',o=S.own[id];if(id!==editing){$('rf').reset();if(o){$('f-name').value=o.n;$('f-cat').value=o.c;$('f-min').value=o.t||'';$('f-ing').value=(o.ings||[]).join('\n');$('f-steps').value=(o.st||[]).join('\n');$('f-memo').value=o.cut||'';AL.forEach((a,i)=>$('f-al-'+i).checked=(o.al||[]).includes(a));KS.forEach((k,i)=>$('f-k-'+i).checked=(o.k||[]).includes(k))}setW('')}editing=o?id:''}
+ if(h.startsWith('r-')){view='detail';cur=h.slice(2)}else if(h==='add'||h.startsWith('edit-')){view='add';const id=h.startsWith('edit-')?h.slice(5):'',o=S.own[id];if(id!==editing){$('rf').reset();if(o){$('f-name').value=o.n;$('f-cat').value=o.c;$('f-min').value=o.t||'';$('f-sv').value=o.sv||'';$('f-ing').value=(o.ings||[]).join('\n');$('f-steps').value=(o.st||[]).join('\n');$('f-memo').value=o.cut||'';AL.forEach((a,i)=>$('f-al-'+i).checked=(o.al||[]).includes(a));KS.forEach((k,i)=>$('f-k-'+i).checked=(o.k||[]).includes(k))}setW('')}editing=o?id:''}
  else if(FB&&h.startsWith('join-')){view='share';invite=h.match(ROOM)?.[0]||''}
  else if(h==='share'&&FB)view='share';
  else if(['recipes','shop','safety','ai'].includes(h))view=h;
@@ -482,6 +643,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.re){const k=S.mark[cur]||{},off=k.react===d.re;put('mark',cur,{...k,react:off?'':d.re,at:off?'':day()})}
  else if(d.por){const r=find(cur);por[cur]=Math.max(1,Math.min(10,(por[cur]||r.d)+ +d.por));draw()}
  else if(d.st){done[cur+d.st]^=1;b.setAttribute('aria-pressed',!!done[cur+d.st])}
+ else if(d.sv){const o=S.own[cur];if(o)put('own',cur,{...o,sv:Math.max(1,Math.min(30,(+o.sv||0)+ +d.sv))})}
  else if('buy'in d){const r=find(cur);buy([[r,por[cur]||r.d||1]])}
  else if('del'in d){if(done.del===cur){const id=cur;done.del='';put('own',id,null);location.hash='recipes'}else{done.del=cur;draw()}}
  else if(d.ck)put('shop',d.ck,{...S.shop[d.ck],done:!S.shop[d.ck].done})
@@ -493,7 +655,7 @@ $('q').addEventListener('input',drawList);
 $('aif').addEventListener('input',drawAi);$('aif').addEventListener('submit',e=>e.preventDefault());$('aig').addEventListener('submit',e=>{e.preventDefault();fromAi()});
 $('shopf').addEventListener('submit',e=>{e.preventDefault();const v=$('shop-new').value.trim();if(v){put('shop',rid('s'),{n:v,x:0,done:false});$('shop-new').value=''}});
 $('rf').addEventListener('submit',e=>{e.preventDefault();const L=i=>$(i).value.split('\n').map(x=>x.trim()).filter(Boolean),id=editing||rid('own');
- const o={n:$('f-name').value.trim(),c:$('f-cat').value,t:+$('f-min').value||0,ings:L('f-ing'),st:L('f-steps'),cut:$('f-memo').value.trim(),al:AL.filter((a,i)=>$('f-al-'+i).checked),k:KS.filter((a,i)=>$('f-k-'+i).checked)};
+ const o={n:$('f-name').value.trim(),c:$('f-cat').value,t:+$('f-min').value||0,sv:+$('f-sv').value||0,ings:L('f-ing'),st:L('f-steps'),cut:$('f-memo').value.trim(),al:AL.filter((a,i)=>$('f-al-'+i).checked),k:KS.filter((a,i)=>$('f-k-'+i).checked)};
  if(!o.n||!o.ings.length||!o.st.length){say('料理名、材料、作り方を入れてください');return}
  put('own',id,o);$('rf').reset();setW('');editing='';location.hash='r-'+id;say('保存しました')});
 addEventListener('hashchange',route);route();boot();
