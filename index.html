@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>もぐもぐ幼児ごはん</title>
+<meta name="claude:search" content="1歳後半からの幼児食レシピアプリ。1日の献立をトレーに並べて提案し、レシピの検索、アレルゲンの除外、食数の変更、買い物リスト、食べ具合の記録、自分のレシピの追加ができる。食材の切り方と窒息予防のメモつき。黄色い食卓に青いトレーとお皿の絵。toddler meal planner, recipe box.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1f1911);--ink:light-dark(#2b2118,#f8eedc);--sub:light-dark(#6a5a48,#c9b89d);--sun:light-dark(#ffd257,#5b430c);--tray:light-dark(#a9d8e8,#1f4b5b);--line:light-dark(#e8ddc9,#46392a);--soft:light-dark(#fff4d3,#322716);--red:light-dark(#c8321f,#ff8a73);--on:light-dark(#fff,#2b1209)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.65 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,h3,p,ul,ol{margin:0}h1{font-size:clamp(28px,7vw,40px);line-height:1.2;font-weight:900}h2{font-size:22px;font-weight:900;line-height:1.3}h3{font-size:17px;font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;background:none}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w{max-width:960px;margin:auto;padding:20px 16px}.s{color:var(--sub);font-size:14px}[hidden]{display:none!important}
+.chip{border:2px solid var(--line);border-radius:99px;padding:6px 14px;background:var(--bg);font-weight:700;font-size:15px}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.main{background:var(--red);color:var(--on);border-radius:99px;padding:10px 20px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#plan .top{background:var(--sun)}
+.tray{background:var(--tray);border-radius:28px;padding:18px 12px;margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 8px;box-shadow:inset 0 0 0 5px #ffffff40}
+@media(min-width:680px){.tray{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dish{text-align:center;display:flex;flex-direction:column;align-items:center}.dish a{color:inherit;text-decoration:none;font-weight:700;line-height:1.35;display:block;width:100%;flex:1}
+.dish svg{width:min(100%,150px);display:block;margin:0 auto 6px}.dish button{font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.bar{height:16px;border-radius:9px;background:var(--soft);position:relative;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}.bar b{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.blk{border-top:2px solid var(--line);padding-top:18px;margin-top:22px}
+</style>
+<main>
+<section id="plan">
+ <div class="top"><div class="w"><p id="date" style="font-weight:700"></p><h1>今日のごはん</h1>
+ <div class="row" id="meals" style="margin-top:12px"></div><div class="tray" id="tray"></div>
+ <button class="main" id="toShop" style="margin-top:14px">この食事の材料を買い物リストへ</button></div></div>
+ <div class="w"><h2>1日の食塩のめやす <span id="salt"></span></h2><div class="bar" id="saltbar"></div>
+ <p class="s">1〜2歳の目標量は1日あたり女の子2.5g未満、男の子3.0g未満（日本人の食事摂取基準2025年版）。線は2.5gの位置。献立の調味料と主な加工品からの概算で、飲みものや追加のおやつは含みません。</p>
+ <div class="blk"><h2>使わない食材</h2><p class="s" style="margin:4px 0 12px">アレルギーなどで避けたいものを選ぶと、献立とレシピから外れます。</p><div class="row" id="avoid"></div>
+ <p class="s" style="margin-top:12px">落花生、くるみ、カシューナッツ、そばは収録レシピの材料に使っていません。だし、パン、みそなどの加工品は製品ごとに原料が違うので、必ず表示も見てください。しらすはえび・かにが混ざることがあるため、えび・かに扱いにしています。</p></div></div>
+</section>
+<style>
+#q{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg);margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 12px;margin-top:18px}
+.card{color:inherit;text-decoration:none;display:block}.card div{background:var(--sun);border-radius:20px;padding:12px}.card:nth-child(3n+2) div{background:var(--tray)}.card svg{display:block;width:100%;max-width:130px;margin:auto}.card b{display:block;line-height:1.35;margin-top:8px}
+.view{padding-top:22px}
+</style>
+<section id="recipes" hidden><div class="w view"><div class="row" style="justify-content:space-between"><h1>レシピ</h1><a class="chip" href="#add" style="color:inherit;text-decoration:none">自分のレシピを追加</a></div>
+ <input id="q" type="search" placeholder="料理名・食材でさがす" aria-label="料理名・食材でさがす"><div class="row" id="cats"></div><div class="row" id="togs" style="margin-top:8px"></div><p class="s" id="cnt" style="margin-top:12px"></p><div class="grid" id="list"></div></div></section>
+<style>
+#detail .top{background:var(--sun)}#detail .top svg{width:min(56vw,230px);display:block;margin:auto}
+.ing{list-style:none;padding:0}.ing li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}
+.st{padding:0;list-style:none;counter-reset:n}.st button{display:grid;grid-template-columns:34px 1fr;text-align:left;width:100%;padding:10px 0;align-items:start}.st button::before{counter-increment:n;content:counter(n);background:var(--ink);color:var(--bg);border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px;font-weight:700;font-size:14px}.st [aria-pressed=true]{opacity:.45;text-decoration:line-through}
+.cut{background:var(--soft);border-radius:18px;padding:14px 16px;margin:18px 0}
+.two{display:grid;gap:8px 36px}@media(min-width:680px){.two{grid-template-columns:1fr 1.3fr}}
+.step{display:flex;align-items:center;gap:6px}.step button{width:44px;border-radius:50%;border:2px solid var(--line);font-size:20px;font-weight:700}
+</style>
+<section id="detail" hidden></section>
+<style>
+#shopl{list-style:none;padding:0}#shopl li{display:flex;align-items:center;border-bottom:1px solid var(--line)}#shopl .t{flex:1;text-align:left;display:flex;justify-content:space-between;gap:10px;padding:10px 0}#shopl .t[aria-pressed=true]{text-decoration:line-through;opacity:.5}#shopl .x{width:44px;font-size:20px}
+form label{display:block;font-weight:700;margin-top:16px}form input:not([type=checkbox]),form textarea,form select{display:block;width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-weight:500;margin-top:4px}form .row label{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;padding-right:8px}form .row input{width:22px;height:22px;accent-color:var(--red)}
+</style>
+<section id="shop" hidden><div class="w view"><h1>買い物リスト</h1><form id="shopf" class="row" style="margin:14px 0"><input id="shop-new" aria-label="追加するもの" placeholder="牛乳 など" style="flex:1;margin:0"><button class="main">追加</button></form><ul id="shopl"></ul><div class="row" style="margin-top:16px"><button class="chip" id="clr">買ったものを消す</button><button class="chip" id="cpy">リストをコピー</button></div></div></section>
+<section id="add" hidden><div class="w view"><h1 id="addh">自分のレシピ</h1><form id="rf">
+ <label>料理名<input id="f-name" required maxlength="40"></label>
+ <label>種類<select id="f-cat"><option>主食</option><option>主菜</option><option>副菜</option><option>汁もの</option><option>おやつ</option></select></label>
+ <label>時間（分）<input id="f-min" type="number" inputmode="numeric" min="1" max="240"></label>
+ <label>材料（1行にひとつ）<textarea id="f-ing" rows="5" required placeholder="にんじん 20g"></textarea></label>
+ <label>作り方（1行にひとつ）<textarea id="f-steps" rows="5" required></textarea></label>
+ <label>切り方・メモ<textarea id="f-memo" rows="2"></textarea></label>
+ <p style="font-weight:700;margin-top:16px">含まれるアレルゲン</p><div class="row" id="f-al"></div>
+ <p style="margin-top:18px"><button class="main">保存する</button></p></form></div></section>
+<style>
+.sf{list-style:none;padding:0}.sf li{display:grid;gap:0 20px;border-bottom:1px solid var(--line);padding:12px 0}@media(min-width:680px){.sf li{grid-template-columns:260px 1fr}}.sf b{font-size:17px}
+.alert{background:var(--red);color:var(--on)}
+#nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:5}#nav a{color:var(--sub);text-decoration:none;font-weight:700;font-size:14px;text-align:center;padding:8px 2px 12px}#nav svg{display:block;margin:0 auto 2px;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#nav a[aria-current=page]{color:var(--red)}
+#msg{position:fixed;left:16px;right:16px;bottom:92px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;z-index:6;text-align:center;font-weight:700}
+</style>
+<section id="safety" hidden>
+ <div class="alert"><div class="w"><h1>のどに詰まったら</h1><p style="margin-top:8px">声が出ない、苦しそう、顔色が急に青くなるときは、すぐ119番を呼び、背部叩打法などの応急処置を始めます。</p></div></div>
+ <div class="w"><h2>この時期は出さない</h2><ul class="sf">
+ <li><b>硬い豆・ナッツ</b><span>5歳以下には食べさせない。砕いても気管に入る危険があります。</span></li>
+ <li><b>もち・白玉だんご</b><span>粘りが強く、飲み込みにくい。</span></li>
+ <li><b>いか・こんにゃく・あめ・ラムネ</b><span>かみ切れない、または丸くてつまりやすい。</span></li></ul>
+ <h2 style="margin-top:28px">切り方・加熱を変える</h2><ul class="sf">
+ <li><b>ミニトマト・ぶどう・さくらんぼ・うずら卵</b><span>丸ごとは避け、4等分以下に。皮と種も取ります。</span></li>
+ <li><b>りんご・なし</b><span>生のままは避け、やわらかくなるまで加熱します。</span></li>
+ <li><b>葉もの・きのこ・わかめ</b><span>やわらかく煮て、繊維を断つように細かく刻みます。</span></li>
+ <li><b>ひき肉</b><span>ぱさつくので、とろみをつけます。</span></li>
+ <li><b>ソーセージ・薄切り肉</b><span>輪切りは避けて縦に切り、細かくします。薄切り肉も小さく刻みます。</span></li>
+ <li><b>パン・ゆで卵・いも</b><span>水分を吸うので、小さくして汁ものや飲みものと一緒に。</span></li>
+ <li><b>焼きのり</b><span>はりつきやすいので、きざみのりを少量に。</span></li></ul>
+ <h2 style="margin-top:28px">食べるとき</h2><ul class="sf"><li><b>座って、ひと口ずつ</b><span>口に入れたまま歩く、笑う、泣くと詰まりやすくなります。泣いているときや眠いときは無理に食べさせません。</span></li><li><b>初めての食材</b><span>体調のよい平日の日中に、少しだけ。気になる症状が出たら受診を。</span></li></ul>
+ <p class="s" style="margin-top:20px">食べられる固さや大きさには個人差があります。食物アレルギーや発達で気になることは、かかりつけ医や管理栄養士に相談してください。<br>参考：<a href="https://www.caa.go.jp/policies/policy/consumer_safety/caution/caution_047/" style="color:inherit">消費者庁「食品による子どもの窒息・誤嚥事故に注意」</a>、<a href="https://www.pref.wakayama.lg.jp/prefg/040200/d00201140_d/fil/goen_syokuzaiseirihyou.pdf" style="color:inherit">教育・保育施設等における誤嚥事故防止のための食材整理表</a></p></div>
+</section>
+</main>
+<div id="msg" role="status" hidden></div>
+<nav id="nav" aria-label="メニュー">
+<a href="#plan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>献立</a>
+<a href="#recipes"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h6"/></svg>レシピ</a>
+<a href="#shop"><svg viewBox="0 0 24 24"><path d="M4 9h16l-2 11H6zM8 9l4-6 4 6"/></svg>買い物</a>
+<a href="#safety"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16.5v.1"/></svg>安全メモ</a></nav>
+<script>
+{
+// 食材: [単位, アレルゲン, 1単位あたりの食塩g]
+const ING={
+'ごはん':['g','',0],'ゆでうどん':['g','小麦',.003],'そうめん（乾）':['g','小麦',.006],'食パン':['g','小麦 乳 大豆',.012],'米粉':['g','',0],'小麦粉':['g','小麦',0],
+'鶏ひき肉':['g','鶏肉',.001],'豚ひき肉':['g','豚肉',.001],'生鮭（骨・皮なし）':['g','さけ',.002],'生たら（骨・皮なし）':['g','',.003],'ツナ水煮（食塩不使用）':['g','大豆',0],'釜揚げしらす':['g','えび かに',.021],
+'卵':['個','卵',.2],'絹ごし豆腐':['g','大豆',0],'ひきわり納豆':['g','大豆',0],'牛乳':['ml','乳',.001],'プレーンヨーグルト':['g','乳',.001],'粉チーズ':['小さじ','乳',.08],'バター':['g','乳',.019],
+'にんじん':['g','',0],'玉ねぎ':['g','',0],'大根':['g','',0],'白菜':['g','',0],'キャベツ':['g','',0],'かぼちゃ':['g','',0],'さつまいも':['g','',0],'じゃがいも':['g','',0],'ほうれん草':['g','',0],'小松菜':['g','',0],'ブロッコリー':['g','',0],'トマト':['g','',0],'りんご':['g','りんご',0],'バナナ':['g','バナナ',0],
+'しょうゆ':['小さじ','小麦 大豆',.9],'みそ':['小さじ','大豆',.7],'ケチャップ':['小さじ','',.2],'みりん':['小さじ','',0],'砂糖':['小さじ','',0],'片栗粉':['小さじ','',0],'油':['小さじ','',0],'ごま油':['小さじ','ごま',0],'すりごま':['小さじ','ごま',0],'かつお節':['g','',.003],'ベーキングパウダー':['小さじ','',.69],'だし汁（食塩なし）':['ml','',.001],'水':['ml','',0]};
+const D='だし汁（食塩なし）';
+// id,名前,種類,分,標準食数,印(o=一品で完結 m=朝向き f=冷凍可),材料(1食分),作り方,切り方,絵
+const R=[
+['gohan','やわらかごはん','主食',5,1,'f',[['ごはん',80],['水',30]],['耐熱容器にごはんと水を入れて混ぜる。','ふんわりラップをし、電子レンジ600Wで約1分加熱する。','ふたをしたまま5分蒸らし、人肌に冷ます。'],'かたまりをほぐして、ひと口は小さく。',['rice','#fffaf0','#fff','#f4ead6']],
+['shirasu','しらすとにんじんのごはん','主食',12,2,'omf',[['ごはん',80],['釜揚げしらす',10],['にんじん',15],['ごま油',.25]],['しらすに熱湯をかけて塩を抜き、水気を切る。','にんじんはみじん切りにし、ひたひたの水で指でつぶせるまで煮る。','ごま油でしらすとにんじんをさっと炒め、温かいごはんに混ぜる。'],'にんじんは3〜5mm角。しらすも長ければ刻みます。',['rice','#fffaf0','#ef8a32','#dfe6e8']],
+['sakemaze','鮭と小松菜のまぜごはん','主食',15,2,'of',[['ごはん',80],['生鮭（骨・皮なし）',20],['小松菜',15],['しょうゆ',.2]],['小松菜はくたくたにゆで、細かく刻んで水気をしぼる。','鮭は中まで火が通るまでゆで、小骨を確かめながら細かくほぐす。','ごはんに鮭、小松菜、しょうゆを混ぜる。'],'葉は縦横に細かく刻み、鮭の小骨は指で触って確認します。',['rice','#fffaf0','#f0896a','#4e8f3a']],
+['soboro','とろみ鶏そぼろ丼','主食',15,3,'of',[['ごはん',80],['鶏ひき肉',20],['玉ねぎ',15],['にんじん',10],[D,50],['しょうゆ',.25],['みりん',.25],['片栗粉',.5]],['玉ねぎとにんじんはみじん切りにし、だし汁でやわらかく煮る。','ひき肉を加えてほぐし、中まで火を通す。','しょうゆとみりんを加えて2分煮立てる。','同量の水で溶いた片栗粉を加え、しっかり煮立ててとろみをつけ、ごはんにかける。'],'ひき肉のかたまりは箸で細かくほぐします。',['rice','#fffaf0','#b9793f','#ef8a32']],
+['risotto','ツナとトマトのリゾット','主食',15,2,'of',[['ごはん',80],['ツナ水煮（食塩不使用）',20],['トマト',30],['玉ねぎ',10],['水',60],['ケチャップ',.5],['粉チーズ',.5]],['トマトは湯むきして種を取り、粗く刻む。玉ねぎはみじん切りにする。','玉ねぎを水でやわらかく煮て、トマトとツナを加える。','ごはんとケチャップを加え、とろっとするまで煮る。','火を止めて粉チーズを混ぜる。'],'トマトの皮はのどにはりつくので必ずむきます。',['rice','#f3a27c','#d8402b','#f8dcae']],
+['udon','くたくた野菜うどん','主食',18,1,'o',[['ゆでうどん',100],['鶏ひき肉',15],['白菜',20],['にんじん',10],[D,180],['しょうゆ',.3],['片栗粉',.5]],['白菜とにんじんは細かく刻み、だし汁でやわらかく煮る。','ひき肉を加えてほぐし、火を通す。','2cmに切ったうどんを加え、くたくたになるまで煮る。','しょうゆで味をつけ、水溶き片栗粉でとろみをつける。'],'うどんは2cm前後に。長いまま吸い込ませないようにします。',['noodle','#f2d9a0','#ef8a32','#a9c66c']],
+['nyumen','卵とじにゅうめん','主食',12,1,'om',[['そうめん（乾）',25],['卵',.5],['玉ねぎ',15],['ほうれん草',10],[D,150],['しょうゆ',.25]],['ほうれん草はゆでて細かく刻む。玉ねぎは薄切りにして短く刻む。','そうめんは2cmに折ってゆで、流水で塩を落とす。','だし汁で玉ねぎをやわらかく煮て、そうめん、ほうれん草、しょうゆを加える。','溶き卵を回し入れ、完全に固まるまで煮る。'],'そうめんは折ってからゆでると食べやすくなります。',['noodle','#f3dfae','#ffc83a','#4e8f3a']],
+['pan','かぼちゃのパングラタン風','主食',12,1,'mf',[['食パン',30],['かぼちゃ',30],['牛乳',70],['粉チーズ',.5]],['かぼちゃは皮と種を取り、やわらかくゆでてつぶす。','食パンは耳を落とし、1cm角に切る。','鍋に牛乳とかぼちゃを入れて温め、パンを加えて全体がしっとりするまで煮る。','粉チーズを混ぜて冷ます。'],'パンは中までしっかり水分を含ませます。',['rice','#f5b33c','#fff0cf','#e8902a']],
+['french','バナナのフレンチトースト','主食',12,1,'mf',[['食パン',35],['卵',.5],['牛乳',50],['バナナ',30],['バター',2]],['バナナをつぶし、卵と牛乳を混ぜる。','耳を落としたパンを小さく切り、液をしっかり吸わせる。','バターを溶かした弱火のフライパンで、ふたをして両面を中まで焼く。'],'1cm角ほどに切り、お茶や牛乳を添えます。',['toast','#f0bd62','#c8792e','#ffe7a3']],
+['okonomi','豆腐入りやわらかお好み焼き','主食',18,2,'omf',[['絹ごし豆腐',40],['卵',.5],['小麦粉',20],['キャベツ',30],['かつお節',.5],['油',.25],['ケチャップ',.5]],['キャベツはみじん切りにしてやわらかくゆで、水気をしぼる。','豆腐をなめらかにつぶし、卵、小麦粉、かつお節、キャベツを混ぜる。','油をひいたフライパンに薄く広げ、弱火でふたをして両面を中まで焼く。','小さく切り、ケチャップを少し塗る。'],'1〜1.5cm角に切ります。',['patty','#e3b46a','#d8402b','#8fb84e']],
+['hamburg','ふわふわ豆腐ハンバーグ','主菜',20,4,'f',[['絹ごし豆腐',25],['鶏ひき肉',20],['玉ねぎ',10],['片栗粉',.75],['油',.25],[D,30],['しょうゆ',.2]],['玉ねぎはみじん切りにしてラップをし、やわらかくなるまでレンジで加熱する。','豆腐の水気を切り、ひき肉、玉ねぎ、片栗粉の8割とよく練る。','平たい小判形にし、油をひいたフライパンで両面を焼く。水を少し足し、ふたをして中まで蒸し焼きにする。','だし汁、しょうゆ、残りの片栗粉を混ぜて煮立て、あんにしてかける。'],'丸い形のままにせず、小さく割ってあんをからめます。',['patty','#c98a4c','#8d5224','#f2c98d']],
+['sakecream','鮭と白菜のミルク煮','主菜',18,2,'f',[['生鮭（骨・皮なし）',20],['白菜',25],['玉ねぎ',10],['牛乳',50],['水',40],['バター',2],['小麦粉',2]],['白菜と玉ねぎは細かく刻み、バターで炒めてから水でやわらかく煮る。','小さく切った鮭を加え、中まで火を通す。小骨を確認する。','小麦粉を牛乳で溶いて加え、混ぜながら煮立ててとろみをつける。'],'鮭は1cm以下にほぐします。',['dice','#fbeed8','#f0896a','#c9d98f']],
+['tamago','豆腐と野菜の卵とじ','主菜',12,1,'m',[['絹ごし豆腐',35],['卵',.5],['にんじん',10],['玉ねぎ',10],[D,60],['しょうゆ',.2]],['にんじんと玉ねぎはみじん切りにし、だし汁でやわらかく煮る。','1cm角の豆腐としょうゆを加えて温める。','溶き卵を回し入れ、ふたをして完全に固まるまで煮る。'],'豆腐は1cm角に。',['dice','#ffd45c','#fffaf0','#ef8a32']],
+['daikontori','鶏ひき肉と大根のとろみ煮','主菜',25,3,'f',[['鶏ひき肉',20],['大根',35],['にんじん',10],[D,90],['しょうゆ',.25],['みりん',.25],['片栗粉',.5]],['大根とにんじんは7mm角に切り、だし汁で指でつぶせるまで煮る。','ひき肉を加えてほぐし、火を通す。','しょうゆとみりんを加えて2分煮立てる。','水溶き片栗粉でとろみをつける。'],'大根は皮を厚めにむくと繊維が残りません。',['dice','#e9d3a8','#fffdf5','#ef8a32']],
+['taratomato','たらのトマト煮','主菜',18,2,'f',[['生たら（骨・皮なし）',25],['トマト',30],['玉ねぎ',15],['水',40],['ケチャップ',.5],['片栗粉',.5],['油',.25]],['トマトは湯むきして種を取り刻む。玉ねぎはみじん切りにする。','油で玉ねぎを炒め、トマトと水を加えてやわらかく煮る。','たらを加えて中まで火を通し、小骨を確かめながらほぐす。','ケチャップを加え、水溶き片栗粉でとろみをつける。'],'たらは身がしまりやすいので、細かくほぐしてソースとからめます。',['dice','#e5674a','#fffaf0','#f6b08f']],
+['tsunajaga','ツナじゃがおやき','主菜',20,3,'mf',[['じゃがいも',45],['ツナ水煮（食塩不使用）',20],['牛乳',10],['片栗粉',.75],['油',.25],['粉チーズ',.5]],['じゃがいもはやわらかくゆで、熱いうちになめらかにつぶす。','ツナ、牛乳、片栗粉、粉チーズを混ぜる。','平たくまとめ、油をひいたフライパンで両面をこんがり焼く。'],'小さく割り、汁ものや飲みものと一緒に。',['patty','#f0cf83','#c98f3a','#fff1cc']],
+['kabochasoboro','かぼちゃの豚そぼろあん','主菜',20,3,'f',[['かぼちゃ',45],['豚ひき肉',20],[D,70],['しょうゆ',.25],['みりん',.25],['片栗粉',.5]],['かぼちゃは皮と種を取り、1cm角に切ってだし汁でやわらかく煮て取り出す。','残った煮汁でひき肉をほぐしながら中まで火を通す。','しょうゆとみりんを加えて2分煮立て、水溶き片栗粉でとろみをつけてかける。'],'かぼちゃは軽くつぶし、あんとよく混ぜます。',['dice','#f5a623','#a8703f','#ffd27a']],
+['natto','ひきわり納豆のオムレツ','主菜',10,1,'m',[['卵',.5],['ひきわり納豆',15],['玉ねぎ',10],['油',.25],['しょうゆ',.1]],['玉ねぎはみじん切りにしてやわらかく加熱する。','卵、納豆、玉ねぎ、しょうゆを混ぜる。','油をひいたフライパンで薄く広げ、両面を完全に固まるまで焼く。'],'粒納豆ではなく、ひきわりを使います。',['patty','#ffcb45','#b78144','#fff0b5']],
+['shirisiri','にんじんのやわらかしりしり','副菜',12,2,'f',[['にんじん',30],['ツナ水煮（食塩不使用）',8],['ごま油',.25],[D,40],['しょうゆ',.1]],['にんじんは細いせん切りにして2cm以下に刻む。','ごま油でさっと炒め、だし汁を加えてふたをし、やわらかくなるまで蒸し煮にする。','ツナとしょうゆを加え、汁気がほぼなくなるまで煮る。'],'歯ざわりが残らないところまで煮ます。',['noodle','#f28c33','#f7c08a','#d96f1c']],
+['kabosalad','かぼちゃのヨーグルトサラダ','副菜',10,2,'m',[['かぼちゃ',40],['プレーンヨーグルト',12]],['かぼちゃは皮と種を取り、やわらかくゆでる。','つぶして冷まし、ヨーグルトであえる。'],'ぱさつくときはヨーグルトを少し足します。',['dice','#f7a928','#fff6e0','#ffd27a']],
+['shiraae','ほうれん草の白あえ','副菜',12,2,'',[['ほうれん草',20],['にんじん',10],['絹ごし豆腐',30],['すりごま',.25],['みそ',.1]],['ほうれん草はくたくたにゆでて水にさらし、細かく刻んでしぼる。にんじんも小さく刻んでゆでる。','豆腐はさっとゆでて水気を切り、なめらかにつぶす。','すべてを混ぜ合わせる。'],'葉は5mm以下に刻みます。ごまは粒ではなく、すったものを。',['dice','#fbf4e4','#4e8f3a','#ef8a32']],
+['broc','ブロッコリーのおかか煮','副菜',10,2,'f',[['ブロッコリー',35],[D,50],['かつお節',.5],['しょうゆ',.1],['片栗粉',.25]],['ブロッコリーは小さく切り分け、だし汁で穂先も茎もつぶせるまで煮る。','かつお節としょうゆを加える。','水溶き片栗粉で薄くとろみをつける。'],'茎は皮をむき、5mm角に。',['dice','#5b9a3f','#87bd5a','#c99a5c']],
+['imoringo','さつまいもとりんごの甘煮','副菜',20,3,'mf',[['さつまいも',35],['りんご',15],['水',60],['バター',1]],['さつまいもとりんごは皮をむいて7mm角に切り、いもは水にさらす。','水と一緒に鍋に入れ、ふたをして弱火で煮る。','りんごが指で簡単につぶれるまで煮て、バターを混ぜる。'],'りんごは半透明になり、つぶれるまで必ず加熱します。',['dice','#f6d06a','#fff2cf','#e8b04a']],
+['daikonni','大根とにんじんのだし煮','副菜',22,3,'f',[['大根',30],['にんじん',15],[D,80],['しょうゆ',.15]],['大根とにんじんは皮をむき、7mm角に切る。','だし汁でふたをして、指でつぶせるまで煮る。','しょうゆを加えて5分煮含める。'],'手づかみ用なら1cm幅の棒状にして、同じやわらかさに。',['dice','#f3e2b8','#fffdf5','#ef8a32']],
+['cabbage','キャベツのとろとろ煮','副菜',14,2,'f',[['キャベツ',35],['玉ねぎ',10],['水',60],['ケチャップ',.3],['片栗粉',.25],['油',.25]],['キャベツは芯を除き、玉ねぎと一緒に細かく刻む。','油でさっと炒め、水を加えてくたくたに煮る。','ケチャップを加え、水溶き片栗粉でとろみをつける。'],'繊維を断つ向きに刻みます。',['dice','#e7e79a','#a9c66c','#e8755a']],
+['misoshiru','じゃがいもと玉ねぎのみそ汁','汁もの',14,2,'m',[['じゃがいも',20],['玉ねぎ',10],[D,110],['みそ',.4]],['じゃがいもは7mm角、玉ねぎは短い薄切りにする。','だし汁でやわらかく煮る。','火を弱めてみそを溶き、沸騰する前に火を止める。'],'具は小さめに、汁は冷ましてから。',['soup','#d9a566','#f7e3a6','#fff7e0']],
+['pumpkinsoup','かぼちゃのミルクスープ','汁もの',14,2,'mf',[['かぼちゃ',35],['玉ねぎ',10],['水',60],['牛乳',50]],['皮と種を取ったかぼちゃと玉ねぎを薄く切り、水でやわらかく煮る。','なめらかにつぶす。','牛乳を加え、沸騰させずに温める。'],'つぶし残しがないか確かめます。',['soup','#f7ab35','#ffd992','#fff3d4']],
+['tomatoegg','トマトと卵のスープ','汁もの',10,1,'m',[['トマト',25],['玉ねぎ',10],['卵',.25],[D,110],['しょうゆ',.15],['片栗粉',.25]],['トマトは湯むきして種を取り刻む。玉ねぎはみじん切りにする。','だし汁で玉ねぎをやわらかく煮て、トマトとしょうゆを加える。','水溶き片栗粉でとろみをつけ、溶き卵を流して完全に固める。'],'トマトの皮をむきます。',['soup','#f0a35e','#d8402b','#ffd34e']],
+['torisoup','鶏つくねと白菜のスープ','汁もの',18,3,'f',[['鶏ひき肉',12],['絹ごし豆腐',10],['片栗粉',.25],['白菜',20],['にんじん',8],[D,120],['しょうゆ',.2]],['白菜とにんじんは細かく刻み、だし汁でやわらかく煮る。','ひき肉、豆腐、片栗粉をよく練り、小さく平たくして落とす。','中まで火を通し、しょうゆで味をつける。'],'つくねは球のままにせず、器の中でくずします。',['soup','#efd59c','#d9a878','#a9c66c']],
+['greensoup','小松菜と豆腐のみそ汁','汁もの',10,2,'m',[['小松菜',12],['絹ごし豆腐',25],[D,110],['みそ',.4]],['小松菜は葉先を中心に、細かく刻む。','だし汁で小松菜をくたくたに煮て、1cm角の豆腐を加える。','火を弱めてみそを溶き、沸騰する前に火を止める。'],'小松菜は5mm以下に刻みます。',['soup','#d5a262','#4e8f3a','#fffaf0']],
+['yasaisoup','さつまいもと白菜のだしスープ','汁もの',14,2,'mf',[['さつまいも',20],['白菜',20],['玉ねぎ',10],[D,120],['片栗粉',.25]],['さつまいもは皮をむいて7mm角に切り、水にさらす。白菜と玉ねぎは細かく刻む。','だし汁で、すべて指でつぶせるまで煮る。','水溶き片栗粉で薄くとろみをつける。'],'白菜は繊維を断つ向きに、5mm以下に刻みます。',['soup','#f0dfae','#f6c95a','#a9c66c']],
+['komeimo','さつまいもの米粉おやき','おやつ',18,3,'mf',[['さつまいも',35],['米粉',8],['水',15],['油',.25]],['さつまいもは皮をむき、やわらかくゆでてつぶす。','米粉と水を加えて混ぜ、薄い小判形にする。','油をひいたフライパンで、ふたをして両面を中まで焼く。'],'1cm角ほどに切り、お茶と一緒に。',['patty','#eebd52','#b06a24','#ffe9ae']],
+['pancake','かぼちゃの米粉パンケーキ','おやつ',15,2,'mf',[['米粉',20],['かぼちゃ',20],['牛乳',30],['砂糖',.25],['ベーキングパウダー',.2],['油',.25]],['かぼちゃは皮と種を取り、やわらかくゆでてつぶす。','牛乳、米粉、砂糖、ベーキングパウダーを順に混ぜる。','油をひいたフライパンに小さく落とし、弱火で両面を中まで焼く。'],'小さくちぎり、飲みものを添えます。',['patty','#f6b843','#cf7f22','#ffe09a']],
+['bananayog','つぶしバナナのヨーグルト','おやつ',3,1,'m',[['プレーンヨーグルト',60],['バナナ',35]],['バナナをフォークでつぶす。','ヨーグルトと混ぜる。'],'大きなかたまりを残さないようにつぶします。',['soup','#fff8e8','#ffe28a','#f3cf5c']],
+['imomochi','さつまいもの豆腐おやき','おやつ',18,3,'mf',[['さつまいも',35],['絹ごし豆腐',20],['米粉',5],['油',.25]],['さつまいもは皮をむき、やわらかくゆでてつぶす。','豆腐と米粉を混ぜ、薄い小判形にする。','油をひいたフライパンで、ふたをして両面を焼く。'],'1cm角ほどに切り、お茶と一緒に。',['patty','#f2c65a','#b9772b','#fff0c2']],
+['ringoyog','煮りんごのヨーグルト','おやつ',15,2,'',[['りんご',30],['水',40],['プレーンヨーグルト',50]],['りんごは皮と芯を取り、薄く切って小さく刻む。','水と一緒に、つぶれるやわらかさまで煮て冷ます。','軽くつぶしてヨーグルトにのせる。'],'りんごは必ずやわらかく煮てから。',['soup','#fffaf0','#f3d274','#eab95a']]
+].map(a=>({id:a[0],n:a[1],c:a[2],t:a[3],d:a[4],f:a[5],ing:a[6],st:a[7],cut:a[8],v:a[9]}));
+const AL=['卵','乳','小麦','大豆','えび','かに','さけ','鶏肉','豚肉','ごま','バナナ','りんご'];
+for(const r of R){r.al=AL.filter(x=>r.ing.some(i=>ING[i[0]][1].split(' ').includes(x)));r.salt=r.ing.reduce((s,i)=>s+i[1]*ING[i[0]][2],0)}
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let mt;const say=t=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,2600)};
+/* 保存: 家族で共有するデータベース。未送信ぶんは端末に残し、つながったら送る */
+const LS='mogu1';let S={mark:{},own:{},shop:{},plan:{},settings:{}},pend={},db=null;
+try{const x=JSON.parse(localStorage.getItem(LS));if(x){S={...S,...x.S};pend=x.pend||{}}}catch{}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify({S,pend}))}catch{}};
+const busy={};
+async function send(k){if(!db||busy[k]||!(k in pend))return;busy[k]=1;const v=pend[k],r=db.doc(k);try{v?await r.set(v):await r.delete();if(pend[k]===v)delete pend[k]}catch(e){busy[k]=0;say('共有の保存ができませんでした。この端末には残しています');return}busy[k]=0;keep();if(k in pend)send(k)}
+function put(c,id,v){v?S[c][id]=v:delete S[c][id];pend[c+'/'+id]=v||null;keep();draw();send(c+'/'+id)}
+let offPlan,subDay;
+function subPlan(){subDay=day();offPlan?.();const d=subDay;offPlan=db.doc('plan/'+d).onSnapshot(s=>{if(('plan/'+d) in pend)return;S.plan=s.exists?{[d]:{...s.data()}}:{};keep();draw()},()=>{})}
+async function boot(){try{db=await window.claude?.use?.('db')??null}catch{}if(!db)return;
+ for(const c of['mark','own','shop','settings'])db.collection(c).onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;const o={};for(const d of q.docs)o[d.id]={...d.data()};for(const k in pend){const[a,b]=k.split('/');if(a===c)pend[k]?o[b]=pend[k]:delete o[b]}S[c]=o;keep();draw()},()=>say('共有データを読み込めませんでした'));
+ subPlan();Object.keys(pend).forEach(send)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&subDay!==day()){if(db)subPlan();draw()}});
+const avoid=()=>S.settings.family?.avoid||[];
+const ok=r=>!(r.al||[]).some(a=>avoid().includes(a));
+const owns=()=>Object.entries(S.own).map(([id,o])=>({id,own:1,n:o.n,c:o.c,t:o.t,ings:o.ings||[],st:o.st||[],cut:o.cut,al:o.al||[],f:'',v:['dice','#f3c98a','#fff4dc','#d98b52']}));
+const find=id=>R.find(r=>r.id===id)||owns().find(r=>r.id===id);
+/* 料理の絵 */
+function art(v,big){const[f,a,b,c]=v,P=[[36,40],[58,34],[70,52],[48,56],[32,62],[62,70],[46,74],[78,66],[24,50],[52,44]];
+ const cut=(x,y,i,s=9)=>`<rect x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}" rx="2.6" fill="${i%2?b:c}" transform="rotate(${i*37%90} ${x} ${y})"/>`;
+ let g='';
+ if(f==='soup')g=`<circle cx="50" cy="52" r="34" fill="${a}"/><path d="M22 40a34 34 0 0 1 40-20" stroke="#fff" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>`+P.slice(0,8).map((p,i)=>cut(p[0],p[1],i,8)).join('');
+ if(f==='rice')g=`<path d="M20 56c-2-20 14-34 32-33s32 15 29 34-15 27-32 26-27-10-29-27z" fill="#0002" transform="translate(0 3)"/><path d="M20 54c-2-20 14-34 32-33s32 15 29 34-15 27-32 26-27-10-29-27z" fill="${a}"/>`+P.map((p,i)=>cut(p[0],p[1]-2,i,i%3?6:8)).join('');
+ if(f==='dice')g=`<path d="M22 58c-3-17 9-32 28-32s32 13 30 30-14 24-31 24-25-8-27-22z" fill="${a}"/>`+P.map((p,i)=>cut(p[0],p[1]+1,i,10)).join('');
+ if(f==='patty')g=[[38,43],[63,52],[42,68]].map(([x,y])=>`<ellipse cx="${x}" cy="${y+3}" rx="18" ry="12" fill="#0003"/><ellipse cx="${x}" cy="${y}" rx="18" ry="12" fill="${a}"/><path d="M${x-11} ${y-2}q6-7 12-2t10 1q-2 8-11 6t-11-5z" fill="${b}" opacity=".85"/><path d="M${x-9} ${y-6}q6-4 12-3" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`).join('');
+ if(f==='toast')g=[[36,42,-12],[62,44,10],[48,66,4]].map(([x,y,r])=>`<g transform="rotate(${r} ${x} ${y})"><rect x="${x-12}" y="${y-9}" width="24" height="22" rx="5" fill="${b}"/><rect x="${x-12}" y="${y-12}" width="24" height="22" rx="5" fill="${a}"/><circle cx="${x}" cy="${y-1}" r="6" fill="${c}"/></g>`).join('');
+ if(f==='noodle')g=`<circle cx="50" cy="52" r="33" fill="${c}" opacity=".35"/>`+[0,1,2,3,4,5].map(i=>`<path d="M${24+i} ${36+i*7}q12-9 25 0t${26-i} 0" stroke="${a}" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')+P.slice(0,7).map((p,i)=>cut(p[0],p[1],i,7)).join('');
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="56" rx="46" ry="43" fill="#0002"/><circle cx="50" cy="51" r="46" fill="#fff"/><circle cx="50" cy="52" r="39" fill="#eef4f3"/>${g}</svg>`}
+/* 献立 */
+const MEALS={a:['朝',[['a1','主食',r=>r.f.includes('m')],['a2','汁もの',r=>r.f.includes('m')],['a3','副菜',r=>r.t<=20]]],b:['昼',[['b1','主食',r=>r.f.includes('o')],['b2','副菜'],['b3','汁もの']]],o:['おやつ',[['o1','おやつ']]],c:['夕',[['c1','主食',r=>r.id==='gohan'],['c2','主菜'],['c3','副菜'],['c4','汁もの']]]};
+const pool=s=>R.filter(r=>r.c===s[1]&&(!s[2]||s[2](r))&&ok(r));
+function menu(){const d=day();let h=7;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1664525+1013904223)>>>0;return h/2**32};
+ const sv=S.plan[d]||{},m={},used=new Set(),all=Object.values(MEALS).flatMap(x=>x[1]);
+ for(const s of all){const r=R.find(r=>r.id===sv[s[0]]);if(r&&ok(r)){m[s[0]]=r;used.add(r.id)}}
+ for(const s of all){const x=rnd();if(m[s[0]])continue;const p=pool(s),q=p.filter(r=>!used.has(r.id)),z=q.length?q:p;if(z.length){const r=z[Math.floor(x*z.length)];m[s[0]]=r;used.add(r.id)}}
+ return m}
+const hr=new Date().getHours();let meal=hr<10?'a':hr<14?'b':hr<16?'o':'c',cat='すべて',tog={quick:0,fz:0},por={},done={},view='plan',cur;
+function drawPlan(){const m=menu();$('date').textContent=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
+ $('meals').innerHTML=Object.entries(MEALS).map(([k,v])=>`<button class="chip" data-meal="${k}" aria-pressed="${k===meal}">${v[0]}</button>`).join('');
+ $('tray').innerHTML=MEALS[meal][1].map(s=>{const r=m[s[0]];return r?`<div class="dish"><a href="#r-${r.id}">${art(r.v)}${r.n}</a>${pool(s).length>1?`<button data-swap="${s[0]}" aria-label="${r.n}を別の料理に変える">変える</button>`:''}</div>`:`<div class="dish"><p style="padding:24px 4px">${s[1]}は条件に合うレシピがありません</p></div>`}).join('');
+ const t=Object.values(m).reduce((s,r)=>s+r.salt,0);$('salt').textContent='約'+t.toFixed(1)+'g';$('saltbar').innerHTML=`<i style="width:${Math.min(100,t/3.5*100)}%"></i><b style="left:${2.5/3.5*100}%"></b>`;
+ $('avoid').innerHTML=AL.map(a=>`<button class="chip" data-av="${a}" aria-pressed="${avoid().includes(a)}">${a}</button>`).join('')}
+function drawList(){const q=$('q').value.trim();
+ $('cats').innerHTML=['すべて','主食','主菜','副菜','汁もの','おやつ','お気に入り','自分の'].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
+ $('togs').innerHTML=`<button class="chip" data-tog="quick" aria-pressed="${!!tog.quick}">15分以内</button><button class="chip" data-tog="fz" aria-pressed="${!!tog.fz}">冷凍できる</button>`;
+ const l=[...owns(),...R].filter(r=>ok(r)&&(cat==='すべて'||r.c===cat||cat==='お気に入り'&&S.mark[r.id]?.fav||cat==='自分の'&&r.own)&&(!tog.quick||r.t&&r.t<=15)&&(!tog.fz||r.f.includes('f'))&&(!q||(r.n+' '+(r.own?r.ings.join(' '):r.ing.map(i=>i[0]).join(' '))).includes(q)));
+ $('cnt').textContent=l.length?l.length+'品'+(avoid().length?'（'+avoid().join('・')+'を除外中）':''):cat==='お気に入り'?'お気に入りはまだありません。レシピの画面で登録できます。':cat==='自分の'?'自分のレシピはまだありません。右上から追加できます。':'条件に合うレシピがありません。';
+ $('list').innerHTML=l.map(r=>`<a class="card" href="#r-${esc(r.id)}"><div>${art(r.v)}</div><b>${esc(r.n)}</b><span class="s">${esc(r.c)}${r.t?'・'+esc(r.t)+'分':''}${S.mark[r.id]?.react==='よく食べた'?'・よく食べた':''}</span></a>`).join('')}
+const FR=[[.1,'少々'],[.25,'1/4'],[1/3,'1/3'],[.5,'1/2'],[2/3,'2/3'],[.75,'3/4'],[1,'1']];
+const frac=x=>{let w=Math.floor(x+.04),f=x-w;if(f<.06)return''+w;const b=FR.slice(w?1:0).reduce((p,c)=>Math.abs(c[0]-f)<Math.abs(p[0]-f)?c:p);return b[0]===1?''+(w+1):w?w+'と'+b[1]:b[1]};
+function amt(n,x){const u=ING[n]?.[0]||'';if(u==='g'||u==='ml')return(x<10?Math.round(x*2)/2:Math.round(x))+u;if(u==='個')return frac(x)+'個';if(x>=3)return'大さじ'+frac(x/3);const f=frac(x);return f==='少々'?f:'小さじ'+f}
+function drawDetail(){const r=find(cur);if(!r){$('detail').innerHTML='<div class="w view"><h1>レシピが見つかりません</h1><p><a href="#recipes" style="color:inherit">レシピ一覧へ</a></p></div>';return}
+ const n=por[r.id]||r.d||1,k=S.mark[r.id]||{},bad=(r.al||[]).filter(a=>avoid().includes(a));
+ $('detail').innerHTML=`<div class="top"><div class="w"><a href="#recipes" style="color:inherit;font-weight:700;display:inline-block;padding:8px 0">レシピ一覧へ</a>${art(r.v)}<h1 style="margin-top:12px">${esc(r.n)}</h1><p>${esc(r.c)}${r.t?'・約'+esc(r.t)+'分':''}${r.salt!=null?'・食塩 約'+r.salt.toFixed(1)+'g（1食）':''}</p></div></div><div class="w">
+ ${bad.length?`<p style="color:var(--red);font-weight:700">「使わない食材」の${esc(bad.join('・'))}を含みます</p>`:''}
+ <div class="row"><button class="chip" data-fav aria-pressed="${!!k.fav}">お気に入り</button>${r.own?`<a class="chip" href="#edit-${esc(r.id)}" style="color:inherit;text-decoration:none">編集</a><button class="chip" data-del>${done.del===r.id?'本当に削除する':'削除'}</button>`:''}</div>
+ <div class="cut"><h3>切り方・固さ</h3><p>${esc(r.cut||'未入力')}</p></div>
+ <div class="two"><div><div class="row" style="justify-content:space-between"><h2>材料</h2>${r.own?'':`<div class="step"><button data-por="-1" aria-label="食数を減らす">−</button><b>${n}食分</b><button data-por="1" aria-label="食数を増やす">＋</button></div>`}</div>
+ <ul class="ing">${r.own?r.ings.map(i=>`<li>${esc(i)}</li>`).join(''):r.ing.map(i=>`<li><span>${i[0]}</span><span>${amt(i[0],i[1]*n)}</span></li>`).join('')}</ul>
+ <p style="margin:14px 0"><button class="main" data-buy>買い物リストへ</button></p><p class="s">アレルゲン：${r.al.length?esc(r.al.join('・')):r.own?'未入力':'対象の食材なし'}。加工品は表示も確認してください。</p></div>
+ <div><h2>作り方</h2><ol class="st">${r.st.map((s,i)=>`<li><button data-st="${i}" aria-pressed="${!!done[r.id+i]}"><span>${esc(s)}</span></button></li>`).join('')}</ol>${r.f.includes('f')?'<p class="s">冷凍するときは1食ずつ小分けにして、1〜2週間で使い切り、中まで熱くなるよう再加熱してから冷まします。</p>':''}</div></div>
+ <div class="blk"><h2>食べ具合</h2><div class="row" style="margin-top:10px">${['よく食べた','少し食べた','食べなかった'].map(x=>`<button class="chip" data-re="${x}" aria-pressed="${k.react===x}">${x}</button>`).join('')}</div>${k.at?`<p class="s" style="margin-top:8px">${esc(k.at)} に記録</p>`:''}</div></div>`}
+function drawShop(){const l=Object.entries(S.shop).sort((a,b)=>(a[1].done?1:0)-(b[1].done?1:0)||String(a[1].n).localeCompare(b[1].n,'ja'));
+ $('shopl').innerHTML=l.map(([id,x])=>`<li><button class="t" data-ck="${esc(id)}" aria-pressed="${!!x.done}"><span>${esc(x.n)}</span><span>${x.x?esc(amt(x.n,+x.x)):''}</span></button><button class="x" data-rm="${esc(id)}" aria-label="${esc(x.n)}を消す">×</button></li>`).join('')||'<li style="padding:18px 0">まだ何もありません。献立やレシピから材料を追加できます。</li>'}
+const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function buy(rs){const add={};for(const[r,n]of rs)r.own?r.ings.forEach(i=>add[i]=0):r.ing.forEach(i=>{if(i[0]!=='水')add[i[0]]=(add[i[0]]||0)+i[1]*n});
+ for(const n in add){const e=Object.entries(S.shop).find(([,x])=>x.n===n&&!x.done);e?put('shop',e[0],{...e[1],x:(+e[1].x||0)+add[n]}):put('shop',rid('s'),{n,x:add[n],done:false})}say('買い物リストに追加しました')}
+function draw(){({plan:drawPlan,recipes:drawList,detail:drawDetail,shop:drawShop}[view]||(()=>{}))()}
+let editing='';
+function route(){const h=location.hash.slice(1)||'plan',was=view;cur='';view='plan';
+ if(h.startsWith('r-')){view='detail';cur=h.slice(2)}else if(h==='add'||h.startsWith('edit-')){view='add';const id=h.startsWith('edit-')?h.slice(5):'',o=S.own[id];if(id!==editing){$('rf').reset();if(o){$('f-name').value=o.n;$('f-cat').value=o.c;$('f-min').value=o.t||'';$('f-ing').value=(o.ings||[]).join('\n');$('f-steps').value=(o.st||[]).join('\n');$('f-memo').value=o.cut||'';AL.forEach((a,i)=>$('f-al-'+i).checked=(o.al||[]).includes(a))}}editing=o?id:''}
+ else if(['recipes','shop','safety'].includes(h))view=h;
+ for(const v of['plan','recipes','detail','shop','add','safety'])$(v).hidden=v!==view;
+ const tab=['detail','add'].includes(view)?'recipes':view;document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ draw();if(was!==view||view==='detail')scrollTo(0,0)}
+$('f-al').innerHTML=AL.map((a,i)=>`<label><input type="checkbox" id="f-al-${i}">${a}</label>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.meal){meal=d.meal;draw()}
+ else if(d.swap){const m=menu(),s=Object.values(MEALS).flatMap(x=>x[1]).find(x=>x[0]===d.swap),p=pool(s),used=Object.values(m).map(r=>r.id),i=p.indexOf(m[d.swap]),o=[...p.slice(i+1),...p.slice(0,i)],nx=o.find(r=>!used.includes(r.id))||o[0];
+  put('plan',day(),{...Object.fromEntries(Object.entries(m).map(([k,r])=>[k,r.id])),[d.swap]:nx.id})}
+ else if(d.av){const a=avoid();put('settings','family',{avoid:a.includes(d.av)?a.filter(x=>x!==d.av):[...a,d.av]})}
+ else if(b.id==='toShop'){const m=menu();buy(MEALS[meal][1].map(s=>m[s[0]]).filter(Boolean).map(r=>[r,1]))}
+ else if(d.cat){cat=d.cat;draw()}else if(d.tog){tog[d.tog]^=1;draw()}
+ else if('fav'in d){const k=S.mark[cur]||{};put('mark',cur,{...k,fav:!k.fav})}
+ else if(d.re){const k=S.mark[cur]||{},off=k.react===d.re;put('mark',cur,{...k,react:off?'':d.re,at:off?'':day()})}
+ else if(d.por){const r=find(cur);por[cur]=Math.max(1,Math.min(10,(por[cur]||r.d)+ +d.por));draw()}
+ else if(d.st){done[cur+d.st]^=1;b.setAttribute('aria-pressed',!!done[cur+d.st])}
+ else if('buy'in d){const r=find(cur);buy([[r,por[cur]||r.d||1]])}
+ else if('del'in d){if(done.del===cur){const id=cur;done.del='';put('own',id,null);location.hash='recipes'}else{done.del=cur;draw()}}
+ else if(d.ck)put('shop',d.ck,{...S.shop[d.ck],done:!S.shop[d.ck].done})
+ else if(d.rm)put('shop',d.rm,null)
+ else if(b.id==='clr')Object.entries(S.shop).filter(x=>x[1].done).forEach(x=>put('shop',x[0],null));
+ else if(b.id==='cpy')(async()=>{try{await navigator.clipboard.writeText(Object.values(S.shop).filter(x=>!x.done).map(x=>x.n+(x.x?' '+amt(x.n,+x.x):'')).join('\n'));say('コピーしました')}catch{say('コピーできませんでした')}})()});
+$('q').addEventListener('input',drawList);
+$('shopf').addEventListener('submit',e=>{e.preventDefault();const v=$('shop-new').value.trim();if(v){put('shop',rid('s'),{n:v,x:0,done:false});$('shop-new').value=''}});
+$('rf').addEventListener('submit',e=>{e.preventDefault();const L=i=>$(i).value.split('\n').map(x=>x.trim()).filter(Boolean),id=editing||rid('own');
+ const o={n:$('f-name').value.trim(),c:$('f-cat').value,t:+$('f-min').value||0,ings:L('f-ing'),st:L('f-steps'),cut:$('f-memo').value.trim(),al:AL.filter((a,i)=>$('f-al-'+i).checked)};
+ if(!o.n||!o.ings.length||!o.st.length){say('料理名、材料、作り方を入れてください');return}
+ put('own',id,o);$('rf').reset();editing='';location.hash='r-'+id;say('保存しました')});
+addEventListener('hashchange',route);route();boot();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
