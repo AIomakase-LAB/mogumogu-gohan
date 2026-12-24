@@ -39,7 +39,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;mi
  <p style="margin-top:14px"><a href="#ai" style="color:inherit;font-weight:700;display:inline-block;padding:8px 0">AIに新しいレシピを考えてもらう</a></p>
  <p style="margin-top:14px;font-size:14px">量は2歳児の1食分のめやすです。朝とおやつに牛乳を100mlずつ添えると、1日のエネルギーのめやす（900〜950kcal）に近づきます。牛乳を避けている場合は、代わりのものをかかりつけ医に相談してください。食べる量には個人差があるので、残しても無理にすすめず、体重の増え方を見ながら加減してください。</p></div></div>
  <div class="w"><h2>1日の食塩のめやす <span id="salt"></span></h2><div class="bar" id="saltbar"></div>
- <p class="s">1〜2歳の目標量は1日あたり女の子2.5g未満、男の子3.0g未満（日本人の食事摂取基準2025年版）。線は2.5gの位置。献立の調味料と主な加工品からの概算で、飲みものや追加のおやつは含みません。</p>
+ <p class="s">1〜2歳の目標量は1日あたり女の子2.5g未満、男の子3.0g未満（日本人の食事摂取基準2025年版）。線は2.5gの位置。献立の調味料と主な加工品からの概算で、飲みものや追加のおやつ、自分のレシピの食塩は含みません。</p>
  <div class="blk"><h2>使わない食材</h2><p class="s" style="margin:4px 0 12px">アレルギーなどで避けたいものを選ぶと、献立とレシピから外れます。</p><div class="row" id="avoid"></div>
  <p class="s" style="margin-top:12px">落花生、くるみ、カシューナッツ、そばは収録レシピの材料に使っていません。だし、パン、みそなどの加工品は製品ごとに原料が違うので、必ず表示も見てください。しらすとわかめはえび・かにが混ざることがあるため、えび・かに扱いにしています。</p></div></div>
 </section>
@@ -230,10 +230,12 @@ function art(v,big){const[f,a,b,c]=v,P=[[36,40],[58,34],[70,52],[48,56],[32,62],
  return `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="56" rx="46" ry="43" fill="#0002"/><circle cx="50" cy="51" r="46" fill="#fff"/><circle cx="50" cy="52" r="39" fill="#eef4f3"/>${g}</svg>`}
 /* 献立 */
 const MEALS={a:['朝',[['a1','主食',r=>r.f.includes('m')],['a2','汁もの',r=>r.f.includes('m')],['a3','副菜',r=>r.t<=20]]],b:['昼',[['b1','主食',r=>r.f.includes('o')],['b2','副菜'],['b3','汁もの']]],o:['おやつ',[['o1','おやつ']]],c:['夕',[['c1','主食',r=>r.id==='gohan'],['c2','主菜'],['c3','副菜'],['c4','汁もの']]]};
-const pool=s=>R.filter(r=>r.c===s[1]&&(!s[2]||s[2](r))&&ok(r));
+/* 自分のレシピ: 朝は20分以内のものだけ、夕の主食はごはん固定。アレルゲンは申告に加えて材料名からも推定し、疑わしければ外す */
+const ownOk=(r,s)=>s[0]!=='c1'&&(s[0][0]!=='a'||r.t&&r.t<=20)&&!avoid().some(a=>ALW[a].test(r.n+'\n'+r.ings.join('\n')));
+const pool=s=>[...R,...owns()].filter(r=>r.c===s[1]&&ok(r)&&(r.own?ownOk(r,s):!s[2]||s[2](r)));
 function menu(){const d=day();let h=7;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1664525+1013904223)>>>0;return h/2**32};
  const sv=S.plan[d]||{},m={},used=new Set(),all=Object.values(MEALS).flatMap(x=>x[1]);
- for(const s of all){const r=R.find(r=>r.id===sv[s[0]]);if(r&&ok(r)){m[s[0]]=r;used.add(r.id)}}
+ for(const s of all){const r=sv[s[0]]&&find(sv[s[0]]);if(r&&ok(r)&&(!r.own||pool(s).some(x=>x.id===r.id))){m[s[0]]=r;used.add(r.id)}}
  for(const s of all){const x=rnd();if(m[s[0]])continue;const p=pool(s),q=p.filter(r=>!used.has(r.id)),z=q.length?q:p;if(z.length){const r=z[Math.floor(x*z.length)];m[s[0]]=r;used.add(r.id)}}
  return m}
 const moodOf=k=>S.plan[day()]?.mood?.[k]||[];
@@ -248,9 +250,9 @@ function setMood(k,w){const m=menu(),mine=slots(k),was=new Set(mine.map(x=>m[x]?
 const hr=new Date().getHours();let meal=hr<10?'a':hr<14?'b':hr<16?'o':'c',cat='すべて',tog={quick:0,fz:0},kw='',aik=[],por={},done={},view='plan',cur;
 function drawPlan(){const m=menu();$('date').textContent=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
  $('meals').innerHTML=Object.entries(MEALS).map(([k,v])=>`<button class="chip" data-meal="${k}" aria-pressed="${k===meal}">${v[0]}</button>`).join('');
- $('tray').innerHTML=MEALS[meal][1].map(s=>{const r=m[s[0]];return r?`<div class="dish"><a href="#r-${r.id}">${art(r.v)}${r.n}</a>${pool(s).length>1?`<button data-swap="${s[0]}" aria-label="${r.n}を別の料理に変える">変える</button>`:''}</div>`:`<div class="dish"><p style="padding:24px 4px">${s[1]}は条件に合うレシピがありません</p></div>`}).join('');
+ $('tray').innerHTML=MEALS[meal][1].map(s=>{const r=m[s[0]];return r?`<div class="dish"><a href="#r-${esc(r.id)}">${art(r.v)}${esc(r.n)}</a>${pool(s).length>1?`<button data-swap="${s[0]}" aria-label="${esc(r.n)}を別の料理に変える">変える</button>`:''}</div>`:`<div class="dish"><p style="padding:24px 4px">${s[1]}は条件に合うレシピがありません</p></div>`}).join('');
  const w=moodOf(meal);$('moodm').textContent=MEALS[meal][0]==='おやつ'?'おやつ':MEALS[meal][0]+'ごはん';$('moods').innerHTML=KS.map(k=>`<button class="chip" data-mood="${k}" aria-pressed="${w.includes(k)}">${k}</button>`).join('')+'<button class="chip" data-again>別の組み合わせ</button>';
- const t=Object.values(m).reduce((s,r)=>s+r.salt,0);$('salt').textContent='約'+t.toFixed(1)+'g';$('saltbar').innerHTML=`<i style="width:${Math.min(100,t/3.5*100)}%"></i><b style="left:${2.5/3.5*100}%"></b>`;
+ const t=Object.values(m).reduce((s,r)=>s+(r.salt||0),0),no=Object.values(m).filter(r=>r.own).length;$('salt').textContent='約'+t.toFixed(1)+'g'+(no?'＋自分のレシピ'+no+'品分':'');$('saltbar').innerHTML=`<i style="width:${Math.min(100,t/3.5*100)}%"></i><b style="left:${2.5/3.5*100}%"></b>`;
  $('avoid').innerHTML=AL.map(a=>`<button class="chip" data-av="${a}" aria-pressed="${avoid().includes(a)}">${a}</button>`).join('')}
 function drawList(){const q=$('q').value.trim();
  $('cats').innerHTML=['すべて','主食','主菜','副菜','汁もの','おやつ','お気に入り','自分の'].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
