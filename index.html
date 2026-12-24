@@ -23,6 +23,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;mi
 <body>
 <style>
 #plan .top{background:var(--sun)}
+.nut{list-style:none;padding:0;margin:12px 0}.nut li{margin-bottom:12px}.nut li>div:first-child{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}.nut small{color:var(--sub);font-size:14px}.nut .bar{margin:4px 0 0}
 .tray{background:var(--tray);border-radius:28px;padding:18px 12px;margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 8px;box-shadow:inset 0 0 0 5px #ffffff40}
 @media(min-width:680px){.tray{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .dish{text-align:center;display:flex;flex-direction:column;align-items:center}.dish a{color:inherit;text-decoration:none;font-weight:700;line-height:1.35;display:block;width:100%;flex:1}
@@ -38,8 +39,10 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;mi
  <h2 style="margin-top:22px">気分でえらぶ</h2><p style="font-size:14px;margin:2px 0 10px">キーワードを選ぶと、<span id="moodm"></span>の献立を組み直します。</p><div class="row" id="moods"></div>
  <p style="margin-top:14px"><a href="#ai" style="color:inherit;font-weight:700;display:inline-block;padding:8px 0">AIに新しいレシピを考えてもらう</a></p>
  <p style="margin-top:14px;font-size:14px">量は2歳児の1食分のめやすです。朝とおやつに牛乳を100mlずつ添えると、1日のエネルギーのめやす（900〜950kcal）に近づきます。牛乳を避けている場合は、代わりのものをかかりつけ医に相談してください。食べる量には個人差があるので、残しても無理にすすめず、体重の増え方を見ながら加減してください。</p></div></div>
- <div class="w"><h2>1日の食塩のめやす <span id="salt"></span></h2><div class="bar" id="saltbar"></div>
- <p class="s">1〜2歳の目標量は1日あたり女の子2.5g未満、男の子3.0g未満（日本人の食事摂取基準2025年版）。線は2.5gの位置。献立の調味料と主な加工品からの概算で、飲みものや追加のおやつ、自分のレシピの食塩は含みません。</p>
+ <div class="w"><h2>1日の栄養のめやす</h2><p class="s" style="margin-top:4px">朝・昼・おやつ・夕の合計です。線は1日のめやすの位置です。</p>
+ <p id="milkp" style="margin-top:10px"><button class="chip" id="milk">牛乳200mlを足して計算</button></p><ul class="nut" id="nut"></ul><p id="nown" style="font-weight:700;margin:6px 0"></p>
+ <p class="s">めやすは1〜2歳の1日分で、日本人の食事摂取基準（2025年版）によります。エネルギーは必要量、たんぱく質・カルシウム・鉄は推奨量、食塩は「未満」におさえたい目標量です（女の子〜男の子）。毎日ぴったりでなくてよく、数日から1週間の平均で見てください。</p>
+ <p class="s" style="margin-top:6px">日本食品標準成分表2020年版（八訂）の値をもとにした概算です。ゆでて流れる分や製品の違いは含みません。</p>
  <div class="blk"><h2>使わない食材</h2><p class="s" style="margin:4px 0 12px">アレルギーなどで避けたいものを選ぶと、献立とレシピから外れます。</p><div class="row" id="avoid"></div>
  <p class="s" style="margin-top:12px">落花生、くるみ、カシューナッツ、そばは収録レシピの材料に使っていません。だし、パン、みそなどの加工品は製品ごとに原料が違うので、必ず表示も見てください。しらすとわかめはえび・かにが混ざることがあるため、えび・かに扱いにしています。</p></div></div>
 </section>
@@ -124,6 +127,19 @@ const ING={
 'にんじん':['g','',0],'玉ねぎ':['g','',0],'大根':['g','',0],'白菜':['g','',0],'キャベツ':['g','',0],'かぼちゃ':['g','',0],'さつまいも':['g','',0],'じゃがいも':['g','',0],'ほうれん草':['g','',0],'小松菜':['g','',0],'ブロッコリー':['g','',0],'トマト':['g','',0],'りんご':['g','りんご',0],'バナナ':['g','バナナ',0],
 'マカロニ（乾）':['g','小麦',0],'さわら（骨・皮なし）':['g','',.002],'ぶり（骨・皮なし）':['g','',.001],'高野豆腐（乾）':['g','大豆',.011],'かぶ':['g','',0],'なす':['g','',0],'ピーマン':['g','',0],'コーンクリーム缶':['g','',.007],'いちご':['g','',0],'きなこ':['小さじ','大豆',0],'青のり':['g','',.081],'カットわかめ（乾）':['g','えび かに',.24],'カレー粉':['小さじ','',0],
 'しょうゆ':['小さじ','小麦 大豆',.9],'みそ':['小さじ','大豆',.7],'ケチャップ':['小さじ','',.2],'みりん':['小さじ','',0],'砂糖':['小さじ','',0],'片栗粉':['小さじ','',0],'油':['小さじ','',0],'ごま油':['小さじ','ごま',0],'すりごま':['小さじ','ごま',0],'かつお節':['g','',.003],'ベーキングパウダー':['小さじ','',.69],'だし汁（食塩なし）':['ml','',.001],'水':['ml','',0]};
+// 1単位あたりの 熱量kcal, たんぱく質g, カルシウムmg, 鉄mg, 食物繊維g（日本食品標準成分表2020年版（八訂）の値から計算。食パンは耳なし、豆腐は絹ごし）
+const NU={'ごはん':[1.56,.025,.03,.001,.015],'ゆでうどん':[.95,.026,.06,.002,.013],'そうめん（乾）':[3.33,.085,.17,.006,.024],'食パン':[2.26,.082,.2,.004,.038],'米粉':[3.56,.06,.06,.001,.006],
+'小麦粉':[3.49,.083,.2,.005,.025],'鶏ひき肉':[1.71,.175,.08,.008,0],'豚ひき肉':[2.09,.177,.06,.01,0],'生鮭（骨・皮なし）':[1.24,.223,.14,.005,0],'生たら（骨・皮なし）':[.72,.176,.32,.002,0],
+'ツナ水煮（食塩不使用）':[.7,.16,.05,.006,0],'釜揚げしらす':[.8,.176,1.9,.003,0],'卵':[71,6.1,23,.75,0],'絹ごし豆腐':[.56,.053,.75,.012,.009],'ひきわり納豆':[1.85,.166,.59,.026,.059],
+'牛乳':[.628,.034,1.13,.00021,0],'プレーンヨーグルト':[.56,.036,1.2,0,0],'粉チーズ':[8.9,.88,26,.008,0],'バター':[7,.006,.15,.001,0],'にんじん':[.3,.008,.26,.002,.024],
+'玉ねぎ':[.33,.01,.17,.003,.015],'大根':[.15,.004,.23,.002,.013],'白菜':[.13,.008,.43,.003,.013],'キャベツ':[.21,.013,.43,.003,.018],'かぼちゃ':[.78,.019,.15,.005,.035],
+'さつまいも':[1.26,.012,.36,.006,.022],'じゃがいも':[.59,.018,.04,.004,.089],'ほうれん草':[.18,.022,.49,.02,.028],'小松菜':[.13,.015,1.7,.028,.019],'ブロッコリー':[.37,.054,.5,.013,.051],
+'トマト':[.2,.007,.07,.002,.01],'りんご':[.53,.001,.03,.001,.014],'バナナ':[.93,.011,.06,.003,.011],'マカロニ（乾）':[3.47,.129,.18,.014,.054],'さわら（骨・皮なし）':[1.61,.201,.13,.008,0],
+'ぶり（骨・皮なし）':[2.22,.214,.05,.013,0],'高野豆腐（乾）':[4.96,.505,6.3,.075,.025],'かぶ':[.19,.006,.24,.002,.014],'なす':[.18,.011,.18,.003,.022],'ピーマン':[.2,.009,.11,.004,.023],
+'コーンクリーム缶':[.82,.017,.02,.004,.018],'いちご':[.31,.009,.17,.003,.014],'きなこ':[9.12,.75,3.6,.124,.306],'青のり':[2.49,.294,7.5,.77,.352],'カットわかめ（乾）':[1.86,.179,8.7,.065,.392],
+'カレー粉':[6.76,.26,10.8,.58,.738],'しょうゆ':[4.62,.462,1.74,.102,0],'みそ':[10.9,.75,6,.24,.294],'ケチャップ':[6.36,.096,.96,.03,.102],'みりん':[14.5,.018,.12,0,0],
+'砂糖':[11.7,0,.03,0,0],'片栗粉':[10.1,.003,.3,.018,0],'油':[35.4,0,0,0,0],'ごま油':[35.6,0,.04,.004,0],'すりごま':[12.1,.406,24,.198,.252],
+'かつお節':[3.32,.771,.28,.055,0],'ベーキングパウダー':[6,0,96,.004,0],'だし汁（食塩なし）':[.02,.003,.03,0,0],'水':[0,0,0,0,0]};
 const D='だし汁（食塩なし）';
 // id,名前,種類,分,標準食数,印(o=一品で完結 m=朝向き f=冷凍可),材料(1食分),作り方,切り方,絵
 const R=[
@@ -196,7 +212,7 @@ const R=[
 const KW={'あっさり':'shirasu sakemaze udon nyumen zosui okaka wakame tamago daikontori koya shiraae broc daikonni nasudashi pmanokaka gomaae misoshiru tomatoegg torisoup greensoup yasaisoup kabusoup minestrone kabosalad bananayog ringoyog ichigoyog imoringo','こってり':'risotto pan french milkpasta sakecream tarapotato nasumiso mabo kabochasoboro pumpkinsoup cornsoup corncabbage kabumilk potesara potatomochi tonjiru','がっつり':'soboro curry macaroni milkpasta omurice okonomi risotto hamburg nikujaga pmantori mabo nasumiso kabochasoboro tsunajaga tonjiru torisoup potesara imoringo kinakotoast pancake mushipan komeimo imomochi','和風':'shirasu sakemaze soboro udon nyumen okonomi zosui okaka wakame hamburg tamago daikontori kabochasoboro natto sawara buridaikon nikujaga koya nasumiso shirisiri shiraae broc daikonni nasudashi pmanokaka gomaae misoshiru torisoup greensoup yasaisoup kabusoup tonjiru komeimo imomochi','洋風':'risotto pan french curry macaroni milkpasta omurice sakecream taratomato tsunajaga tarapotato pmantori kabosalad cabbage kabumilk potesara corncabbage imoringo pumpkinsoup tomatoegg cornsoup minestrone pancake mushipan bananayog ringoyog ichigoyog potatomochi kinakotoast'},KS=Object.keys(KW);
 for(const r of R)r.k=KS.filter(k=>KW[k].split(' ').includes(r.id));
 const AL=['卵','乳','小麦','大豆','えび','かに','さけ','鶏肉','豚肉','ごま','バナナ','りんご'];
-for(const r of R){r.al=AL.filter(x=>r.ing.some(i=>ING[i[0]][1].split(' ').includes(x)));r.salt=r.ing.reduce((s,i)=>s+i[1]*ING[i[0]][2],0)}
+for(const r of R){r.al=AL.filter(x=>r.ing.some(i=>ING[i[0]][1].split(' ').includes(x)));r.salt=r.ing.reduce((s,i)=>s+i[1]*ING[i[0]][2],0);r.nu=[0,1,2,3,4].map(j=>r.ing.reduce((s,i)=>s+i[1]*NU[i[0]][j],0))}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let mt;const say=t=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,2600)};
@@ -247,20 +263,28 @@ function setMood(k,w){const m=menu(),mine=slots(k),was=new Set(mine.map(x=>m[x]?
  for(const s of MEALS[k][1]){const p=pool(s);if(!p.length)continue;const u=Object.values(m).map(r=>r.id),best=Math.max(...p.map(r=>fit(r,w)));let q=p.filter(r=>fit(r,w)===best);for(const f of[r=>!u.includes(r.id),r=>!was.has(r.id)]){const z=q.filter(f);if(z.length)q=z}
   if(q.every(r=>hit(r,w)<w.length)&&p.length>1)short=1;m[s[0]]=q[Math.floor(Math.random()*q.length)]}
  save(m,mood);if(short)say('ぴったりの料理がない分は、近いものを選びました')}
-const hr=new Date().getHours();let meal=hr<10?'a':hr<14?'b':hr<16?'o':'c',cat='すべて',tog={quick:0,fz:0},kw='',aik=[],por={},done={},view='plan',cur;
+/* 栄養: [名前, 単位, 小数, 女のめやす, 男のめやす] 1〜2歳・1日（食事摂取基準2025年版） */
+const NT=[['エネルギー','kcal',0,900,950],['たんぱく質','g',1,20,20],['カルシウム','mg',0,400,450],['鉄','mg',1,4,4],['食物繊維','g',1]];
+const MILK=NU['牛乳'].map(x=>x*200);
+const nrow=(j,v)=>{const[n,u,f,a,b]=NT[j],mx=b?b*1.25:1;return `<li><div><b>${n}</b><span>${v.toFixed(f)}${u}${b?`<small>／${a===b?a:a+'〜'+b}${u}</small>`:''}</span></div>${b?`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,v/mx*100)}%"></i><b style="left:${a/mx*100}%"></b></div>`:''}</li>`};
+const useMilk=()=>!avoid().includes('乳')&&S.settings.family?.milk!==false;
+const hr=new Date().getHours();let meal=hr<10?'a':hr<14?'b':hr<16?'o':'c',cat='すべて',tog={quick:0,fz:0,fe:0,ca:0},kw='',aik=[],por={},done={},view='plan',cur;
 function drawPlan(){const m=menu();$('date').textContent=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
  $('meals').innerHTML=Object.entries(MEALS).map(([k,v])=>`<button class="chip" data-meal="${k}" aria-pressed="${k===meal}">${v[0]}</button>`).join('');
  $('tray').innerHTML=MEALS[meal][1].map(s=>{const r=m[s[0]];return r?`<div class="dish"><a href="#r-${esc(r.id)}">${art(r.v)}${esc(r.n)}</a>${pool(s).length>1?`<button data-swap="${s[0]}" aria-label="${esc(r.n)}を別の料理に変える">変える</button>`:''}</div>`:`<div class="dish"><p style="padding:24px 4px">${s[1]}は条件に合うレシピがありません</p></div>`}).join('');
  const w=moodOf(meal);$('moodm').textContent=MEALS[meal][0]==='おやつ'?'おやつ':MEALS[meal][0]+'ごはん';$('moods').innerHTML=KS.map(k=>`<button class="chip" data-mood="${k}" aria-pressed="${w.includes(k)}">${k}</button>`).join('')+'<button class="chip" data-again>別の組み合わせ</button>';
- const t=Object.values(m).reduce((s,r)=>s+(r.salt||0),0),no=Object.values(m).filter(r=>r.own).length;$('salt').textContent='約'+t.toFixed(1)+'g'+(no?'＋自分のレシピ'+no+'品分':'');$('saltbar').innerHTML=`<i style="width:${Math.min(100,t/3.5*100)}%"></i><b style="left:${2.5/3.5*100}%"></b>`;
+ const all=Object.values(m),mk=useMilk(),no=all.filter(r=>r.own).length,t=all.reduce((s,r)=>s+(r.salt||0),0)+(mk?.2:0);
+ $('nut').innerHTML=NT.map((_,j)=>nrow(j,all.reduce((s,r)=>s+(r.nu?r.nu[j]:0),0)+(mk?MILK[j]:0))).join('')+`<li><div><b>食塩</b><span>${t.toFixed(1)}g<small>／2.5〜3.0g未満</small></span></div><div class="bar" aria-hidden="true"><i style="width:${Math.min(100,t/3.75*100)}%"></i><b style="left:${2.5/3.75*100}%"></b></div></li>`;
+ $('nown').textContent=no?'自分のレシピ'+no+'品の栄養は含まれていません。':'';$('milkp').hidden=avoid().includes('乳');$('milk').setAttribute('aria-pressed',mk);
  $('avoid').innerHTML=AL.map(a=>`<button class="chip" data-av="${a}" aria-pressed="${avoid().includes(a)}">${a}</button>`).join('')}
 function drawList(){const q=$('q').value.trim();
  $('cats').innerHTML=['すべて','主食','主菜','副菜','汁もの','おやつ','お気に入り','自分の'].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
  $('kws').innerHTML=KS.map(k=>`<button class="chip" data-kw="${k}" aria-pressed="${k===kw}">${k}</button>`).join('');
- $('togs').innerHTML=`<button class="chip" data-tog="quick" aria-pressed="${!!tog.quick}">15分以内</button><button class="chip" data-tog="fz" aria-pressed="${!!tog.fz}">冷凍できる</button>`;
- const l=[...owns(),...R].filter(r=>ok(r)&&(cat==='すべて'||r.c===cat||cat==='お気に入り'&&S.mark[r.id]?.fav||cat==='自分の'&&r.own)&&(!kw||r.k.includes(kw))&&(!tog.quick||r.t&&r.t<=15)&&(!tog.fz||r.f.includes('f'))&&(!q||(r.n+' '+(r.own?r.ings.join(' '):r.ing.map(i=>i[0]).join(' '))).includes(q)));
+ $('togs').innerHTML=`<button class="chip" data-tog="quick" aria-pressed="${!!tog.quick}">15分以内</button><button class="chip" data-tog="fz" aria-pressed="${!!tog.fz}">冷凍できる</button><button class="chip" data-tog="fe" aria-pressed="${!!tog.fe}">鉄が多め</button><button class="chip" data-tog="ca" aria-pressed="${!!tog.ca}">カルシウムが多め</button>`;
+ const l=[...owns(),...R].filter(r=>ok(r)&&(cat==='すべて'||r.c===cat||cat==='お気に入り'&&S.mark[r.id]?.fav||cat==='自分の'&&r.own)&&(!kw||r.k.includes(kw))&&(!tog.quick||r.t&&r.t<=15)&&(!tog.fe||r.nu?.[3]>=.6)&&(!tog.ca||r.nu?.[2]>=60)&&(!tog.fz||r.f.includes('f'))&&(!q||(r.n+' '+(r.own?r.ings.join(' '):r.ing.map(i=>i[0]).join(' '))).includes(q)));
  $('cnt').textContent=l.length?l.length+'品'+(avoid().length?'（'+avoid().join('・')+'を除外中）':''):cat==='お気に入り'?'お気に入りはまだありません。レシピの画面で登録できます。':cat==='自分の'?'自分のレシピはまだありません。右上から追加できます。':'条件に合うレシピがありません。';
- $('list').innerHTML=l.map(r=>`<a class="card" href="#r-${esc(r.id)}"><div>${art(r.v)}</div><b>${esc(r.n)}</b><span class="s">${esc(r.c)}${r.t?'・'+esc(r.t)+'分':''}${S.mark[r.id]?.react==='よく食べた'?'・よく食べた':''}</span></a>`).join('')}
+ if(tog.fe||tog.ca)l.sort((a,b)=>tog.fe&&tog.ca?b.nu[3]/4+b.nu[2]/400-a.nu[3]/4-a.nu[2]/400:tog.fe?b.nu[3]-a.nu[3]:b.nu[2]-a.nu[2]);
+ $('list').innerHTML=l.map(r=>`<a class="card" href="#r-${esc(r.id)}"><div>${art(r.v)}</div><b>${esc(r.n)}</b><span class="s">${esc(r.c)}${r.t?'・'+esc(r.t)+'分':''}${S.mark[r.id]?.react==='よく食べた'?'・よく食べた':''}${tog.fe?'・鉄'+r.nu[3].toFixed(1)+'mg':''}${tog.ca?'・Ca'+Math.round(r.nu[2])+'mg':''}</span></a>`).join('')}
 const FR=[[.1,'少々'],[.25,'1/4'],[1/3,'1/3'],[.5,'1/2'],[2/3,'2/3'],[.75,'3/4'],[1,'1']];
 const frac=x=>{let w=Math.floor(x+.04),f=x-w;if(f<.06)return''+w;const b=FR.slice(w?1:0).reduce((p,c)=>Math.abs(c[0]-f)<Math.abs(p[0]-f)?c:p);return b[0]===1?''+(w+1):w?w+'と'+b[1]:b[1]};
 function amt(n,x){const u=ING[n]?.[0]||'';if(u==='g'||u==='ml')return(x<10?Math.round(x*2)/2:Math.round(x))+u;if(u==='個')return frac(x)+'個';if(x>=3)return'大さじ'+frac(x/3);const f=frac(x);return f==='少々'?f:'小さじ'+f}
@@ -274,6 +298,7 @@ function drawDetail(){const r=find(cur);if(!r){$('detail').innerHTML='<div class
  <ul class="ing">${r.own?r.ings.map(i=>`<li>${esc(i)}</li>`).join(''):r.ing.map(i=>`<li><span>${i[0]}</span><span>${amt(i[0],i[1]*n)}</span></li>`).join('')}</ul>
  <p style="margin:14px 0"><button class="main" data-buy>買い物リストへ</button></p><p class="s">アレルゲン：${r.al.length?esc(r.al.join('・')):r.own?'未入力':'対象の食材なし'}。加工品は表示も確認してください。</p></div>
  <div><h2>作り方</h2><ol class="st">${r.st.map((s,i)=>`<li><button data-st="${i}" aria-pressed="${!!done[r.id+i]}"><span>${esc(s)}</span></button></li>`).join('')}</ol>${r.f.includes('f')?'<p class="s">冷凍するときは1食ずつ小分けにして、1〜2週間で使い切り、中まで熱くなるよう再加熱してから冷まします。</p>':''}</div></div>
+ <div class="blk"><h2>栄養（1食分）</h2>${r.own?'<p class="s" style="margin-top:6px">自分のレシピの栄養は計算していません。</p>':`<ul class="ing" style="margin-top:6px">${NT.map((x,j)=>`<li><span>${x[0]}</span><span>${r.nu[j].toFixed(x[2])}${x[1]}${x[3]?`<span class="s">（1日の約${Math.round(r.nu[j]/x[3]*100)}%）</span>`:''}</span></li>`).join('')}<li><span>食塩</span><span>${r.salt.toFixed(1)}g</span></li></ul><p class="s" style="margin-top:8px">％は1〜2歳の女の子の1日分のめやすに対する割合です。日本食品標準成分表2020年版（八訂）をもとにした概算です。</p>`}</div>
  <div class="blk"><h2>食べ具合</h2><div class="row" style="margin-top:10px">${['よく食べた','少し食べた','食べなかった'].map(x=>`<button class="chip" data-re="${x}" aria-pressed="${k.react===x}">${x}</button>`).join('')}</div>${k.at?`<p class="s" style="margin-top:8px">${esc(k.at)} に記録</p>`:''}</div></div>`}
 function drawShop(){const l=Object.entries(S.shop).sort((a,b)=>(a[1].done?1:0)-(b[1].done?1:0)||String(a[1].n).localeCompare(b[1].n,'ja'));
  $('shopl').innerHTML=l.map(([id,x])=>`<li><button class="t" data-ck="${esc(id)}" aria-pressed="${!!x.done}"><span>${esc(x.n)}</span><span>${x.x?esc(amt(x.n,+x.x)):''}</span></button><button class="x" data-rm="${esc(id)}" aria-label="${esc(x.n)}を消す">×</button></li>`).join('')||'<li style="padding:18px 0">まだ何もありません。献立やレシピから材料を追加できます。</li>'}
@@ -341,7 +366,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.kw){kw=kw===d.kw?'':d.kw;draw()}
  else if(d.aik){aik=aik.includes(d.aik)?aik.filter(x=>x!==d.aik):[...aik,d.aik];drawAi()}
  else if(b.id==='ai-copy')(async()=>{try{await navigator.clipboard.writeText(prompt2());say('コピーしました')}catch{say('コピーできませんでした。「お願い文を見る」から選んでコピーしてください')}})()
- else if(d.av){const a=avoid();put('settings','family',{avoid:a.includes(d.av)?a.filter(x=>x!==d.av):[...a,d.av]})}
+ else if(d.av){const a=avoid();put('settings','family',{...S.settings.family,avoid:a.includes(d.av)?a.filter(x=>x!==d.av):[...a,d.av]})}
+ else if(b.id==='milk')put('settings','family',{...S.settings.family,avoid:avoid(),milk:!useMilk()});
  else if(b.id==='toShop'){const m=menu();buy(MEALS[meal][1].map(s=>m[s[0]]).filter(Boolean).map(r=>[r,1]))}
  else if(d.cat){cat=d.cat;draw()}else if(d.tog){tog[d.tog]^=1;draw()}
  else if('fav'in d){const k=S.mark[cur]||{};put('mark',cur,{...k,fav:!k.fav})}
