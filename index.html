@@ -33,7 +33,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;mi
 </style>
 <main>
 <section id="plan">
- <div class="top"><div class="w"><p id="date" style="font-weight:700"></p><h1>2歳の今日のごはん</h1>
+ <div class="top"><div class="w"><div class="row" style="justify-content:space-between"><p id="date" style="font-weight:700"></p><a class="chip shl" href="#share" hidden style="color:inherit;text-decoration:none">家族と共有</a></div><h1>2歳の今日のごはん</h1>
  <div class="row" id="meals" style="margin-top:12px"></div><div class="tray" id="tray"></div>
  <div class="row" style="margin-top:14px"><button class="main" id="toShop">この食事の材料を買い物リストへ</button></div>
  <h2 style="margin-top:22px">気分でえらぶ</h2><p style="font-size:14px;margin:2px 0 10px">キーワードを選ぶと、<span id="moodm"></span>の献立を組み直します。</p><div class="row" id="moods"></div>
@@ -67,7 +67,8 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;mi
 #shopl{list-style:none;padding:0}#shopl li{display:flex;align-items:center;border-bottom:1px solid var(--line)}#shopl .t{flex:1;text-align:left;display:flex;justify-content:space-between;gap:10px;padding:10px 0}#shopl .t[aria-pressed=true]{text-decoration:line-through;opacity:.5}#shopl .x{width:44px;font-size:20px}
 form label{display:block;font-weight:700;margin-top:16px}form input:not([type=checkbox]),form textarea,form select{display:block;width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-weight:500;margin-top:4px}form .row label{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;padding-right:8px}form .row input{width:22px;height:22px;accent-color:var(--red)}
 </style>
-<section id="shop" hidden><div class="w view"><h1>買い物リスト</h1><form id="shopf" class="row" style="margin:14px 0"><input id="shop-new" aria-label="追加するもの" placeholder="牛乳 など" style="flex:1;margin:0"><button class="main">追加</button></form><ul id="shopl"></ul><div class="row" style="margin-top:16px"><button class="chip" id="clr">買ったものを消す</button><button class="chip" id="cpy">リストをコピー</button></div></div></section>
+<section id="shop" hidden><div class="w view"><div class="row" style="justify-content:space-between"><h1>買い物リスト</h1><a class="chip shl" href="#share" hidden style="color:inherit;text-decoration:none">家族と共有</a></div><form id="shopf" class="row" style="margin:14px 0"><input id="shop-new" aria-label="追加するもの" placeholder="牛乳 など" style="flex:1;margin:0"><button class="main">追加</button></form><ul id="shopl"></ul><div class="row" style="margin-top:16px"><button class="chip" id="clr">買ったものを消す</button><button class="chip" id="cpy">リストをコピー</button></div></div></section>
+<section id="share" hidden><div class="w view"><h1>家族と共有</h1><p style="margin:8px 0 22px">買い物リスト、自分のレシピ、献立、お気に入り、食べ具合、使わない食材を、家族のスマホと同じ内容にします。</p><div id="shb"></div></div></section>
 <section id="ai" hidden><div class="w view"><h1>AIに考えてもらう</h1><p style="margin-top:8px">2歳児向けの条件を入れたお願い文を作ります。AIの答えを貼りつけると、自分のレシピとして保存できます。</p>
  <h2 style="margin-top:22px">1. 希望をえらぶ</h2><form id="aif"><p style="font-weight:700;margin-top:12px">キーワード</p><div class="row" id="ai-k" style="margin-top:6px"></div>
  <label>種類<select id="ai-cat"><option>主食</option><option selected>主菜</option><option>副菜</option><option>汁もの</option><option>おやつ</option></select></label>
@@ -225,7 +226,43 @@ async function send(k){if(!db||busy[k]||!(k in pend))return;busy[k]=1;const v=pe
 function put(c,id,v){v?S[c][id]=v:delete S[c][id];pend[c+'/'+id]=v||null;keep();draw();send(c+'/'+id)}
 let offPlan,subDay;
 function subPlan(){subDay=day();offPlan?.();const d=subDay;offPlan=db.doc('plan/'+d).onSnapshot(s=>{if(('plan/'+d) in pend)return;S.plan=s.exists?{[d]:{...s.data()}}:{};keep();draw()},()=>{})}
-async function boot(){try{db=await window.claude?.use?.('db')??null}catch{}if(!db)return;
+/* 家族との共有: Firebase（Firestore）の rooms/{32桁のコード}/ 以下に保存する。FB は公開してよい接続情報で、守りは firestore.rules と共有コード */
+const FB=null;
+const RK='mogu1room',ROOM=/[0-9a-f]{32}/;let room='',live='',invite='';try{room=localStorage.getItem(RK)||''}catch{}
+async function fbDb(code){const[{initializeApp,getApps},f]=await Promise.all([import('./vendor/firebase/firebase-app.js'),import('./vendor/firebase/firebase-firestore.js')]);
+ const app=getApps()[0]||initializeApp(FB);let fs;try{fs=f.initializeFirestore(app,{ignoreUndefinedProperties:true,...FB.opt})}catch{fs=f.getFirestore(app)}
+ const at=p=>f.doc(fs,'rooms/'+code+'/'+p),col=c=>f.collection(fs,'rooms/'+code+'/'+c);
+ // 圏外のときの不完全な内容で画面を上書きしないよう、サーバーと同期できた内容だけを渡す
+ const on=(q,cb,er,wrap)=>f.onSnapshot(q,{includeMetadataChanges:true},x=>{if(x.metadata.fromCache){if(live==='ok')setLive('off');return}setLive('ok');cb(wrap(x))},e=>{setLive('ng');er(e)});
+ return{doc:p=>({set:v=>f.setDoc(at(p),v),delete:()=>f.deleteDoc(at(p)),onSnapshot:(cb,er)=>on(at(p),cb,er,x=>({exists:x.exists(),data:()=>x.data()}))}),
+  collection:c=>({onSnapshot:(cb,er)=>on(col(c),cb,er,x=>x)}),
+  all:async c=>Object.fromEntries((await f.getDocsFromServer(col(c))).docs.map(d=>[d.id,d.data()]))}}
+const setLive=v=>{if(live!==v){live=v;if(view==='share')drawShare()}};
+const slow=(p,ms=15000)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),ms))]);
+const flat=(cs)=>Object.fromEntries(cs.flatMap(c=>Object.entries(S[c]).map(([id,v])=>[c+'/'+id,v])));
+const restart=()=>{keep();history.replaceState(null,'','#share');location.reload()};
+let working=false;
+async function startShare(){const code=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');working=true;drawShare();
+ try{const d=await fbDb(code);await slow(d.doc('settings/room').set({v:1}))}catch{working=false;drawShare();say('共有を始められませんでした。電波のよいところで、もう一度お試しください');return}
+ S.settings.room={v:1};const t=day();S.plan=S.plan[t]?{[t]:S.plan[t]}:{};pend=flat(['mark','own','shop','settings','plan']);localStorage.setItem(RK,code);restart()}
+async function joinShare(text){const code=String(text).toLowerCase().match(ROOM)?.[0];if(!code){say('招待リンクかコードを貼りつけてください');return}if(code===room){say('もう参加しています');return}
+ working=true;drawShare();let g;try{const d=await fbDb(code);const[mark,own,shop,settings]=await slow(Promise.all(['mark','own','shop','settings'].map(d.all)));g={mark,own,shop,settings}}catch{working=false;drawShare();say('つながりませんでした。電波のよいところで、もう一度お試しください');return}
+ if(!g.settings.room){working=false;drawShare();say('この招待は見つかりませんでした。リンクをもう一度確かめてください');return}
+ // この端末の内容も足す。使わない食材は安全のため両方を合わせる
+ pend={};for(const c of['mark','own','shop'])for(const id in S[c])if(!(id in g[c]))pend[c+'/'+id]=S[c][id];
+ const a=S.settings.family?.avoid||[],b=g.settings.family?.avoid||[];if(a.some(x=>!b.includes(x)))pend['settings/family']={...S.settings.family,...g.settings.family,avoid:[...new Set([...b,...a])]};
+ S.plan={};for(const c of['mark','own','shop','settings'])S[c]={...g[c]};for(const k in pend){const[c,id]=k.split('/');S[c][id]=pend[k]}
+ localStorage.setItem(RK,code);restart()}
+function stopShare(){localStorage.removeItem(RK);pend={};delete S.settings.room;restart()}
+const link=()=>location.origin+location.pathname+'#join-'+room;
+function drawShare(){const n=Object.keys(pend).length,b=(id,t,c='main')=>`<button class="${c}" id="${id}"${working?' disabled':''}>${t}</button>`;
+ $('shb').innerHTML=working?'<p style="font-weight:700">つないでいます…</p>':invite&&invite!==room?`<h2>招待が届いています</h2><p style="margin:6px 0 14px">参加すると、買い物リスト、自分のレシピ、献立、お気に入り、食べ具合、使わない食材が共有されます。${room?'今の共有からは抜けます。':''}この端末にある内容も、共有先に追加されます。</p><div class="row">${b('sh-join','参加する')}${b('sh-no','やめておく','chip')}</div>`
+ :room?`<p style="font-weight:700">${live==='ok'?'共有中です。変更はすぐに相手の画面へ届きます。':live==='ng'?'共有先に接続できません。変更はこの端末に残しています。':'接続を待っています。変更はこの端末に残り、つながると届きます。'}</p>${n&&live!=='ok'?`<p class="s">まだ届いていない変更：${n}件</p>`:''}
+ <h2 style="margin-top:22px">家族を招待する</h2><p style="margin:6px 0 14px">LINEなどで招待リンクを送り、相手に「参加する」を押してもらいます。リンクを知っている人は誰でも見たり書きかえたりできるので、家族以外には送らないでください。</p><div class="row">${b('sh-send','招待リンクを送る')}${b('sh-copy','リンクをコピー','chip')}</div>
+ <div class="blk"><h2>共有をやめる</h2><p style="margin:6px 0 14px">この端末だけが共有から抜けます。今の内容はこの端末に残り、相手の画面にも残ります。</p>${b('sh-stop',done.stop?'本当に共有をやめる':'共有をやめる','chip')}</div>`
+ :`<h2>新しく共有を始める</h2><p style="margin:6px 0 14px">最初の1人だけが押します。この端末の内容が共有され、次の画面で家族を招待できます。</p>${b('sh-start','共有を始める')}
+ <div class="blk"><h2>招待されたとき</h2><form id="shf"><label>招待リンクかコード<input id="sh-code" autocomplete="off" autocapitalize="off"></label><p style="margin-top:14px"><button class="main">参加する</button></p></form></div>`}
+async function boot(){if(room&&FB){try{db=await fbDb(room)}catch{setLive('ng')}}else try{db=await window.claude?.use?.('db')??null}catch{}if(!db)return;
  for(const c of['mark','own','shop','settings'])db.collection(c).onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;const o={};for(const d of q.docs)o[d.id]={...d.data()};for(const k in pend){const[a,b]=k.split('/');if(a===c)pend[k]?o[b]=pend[k]:delete o[b]}S[c]=o;keep();draw()},()=>say('共有データを読み込めませんでした'));
  subPlan();Object.keys(pend).forEach(send)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&subDay!==day()){if(db)subPlan();draw()}});
@@ -347,14 +384,17 @@ function fromAi(){const o=parse($('ai-a').value);if(!o.n||!o.ing.length||!o.st.l
  const ng=[...new Set((o.n+'\n'+it).match(NG)||[])],bad=al.filter(a=>avoid().includes(a));
  setW((bad.length?'「使わない食材」の'+bad.join('・')+'が入っています。このままでは一覧に出ません。':'')+(ng.length?'のどに詰まりやすい、または調理に注意がいる食材があります（'+ng.join('・')+'）。安全メモを見てください。':'')+'AIの答えには間違いがあります。材料、アレルゲン、大きさ、加熱を確かめてから保存してください。');
  $('ai-a').value='';location.hash='add'}
-function draw(){({ai:drawAi,plan:drawPlan,recipes:drawList,detail:drawDetail,shop:drawShop}[view]||(()=>{}))()}
+function draw(){({share:drawShare,ai:drawAi,plan:drawPlan,recipes:drawList,detail:drawDetail,shop:drawShop}[view]||(()=>{}))()}
 let editing='';
 function route(){const h=location.hash.slice(1)||'plan',was=view;cur='';view='plan';
  if(h.startsWith('r-')){view='detail';cur=h.slice(2)}else if(h==='add'||h.startsWith('edit-')){view='add';const id=h.startsWith('edit-')?h.slice(5):'',o=S.own[id];if(id!==editing){$('rf').reset();if(o){$('f-name').value=o.n;$('f-cat').value=o.c;$('f-min').value=o.t||'';$('f-ing').value=(o.ings||[]).join('\n');$('f-steps').value=(o.st||[]).join('\n');$('f-memo').value=o.cut||'';AL.forEach((a,i)=>$('f-al-'+i).checked=(o.al||[]).includes(a));KS.forEach((k,i)=>$('f-k-'+i).checked=(o.k||[]).includes(k))}setW('')}editing=o?id:''}
+ else if(FB&&h.startsWith('join-')){view='share';invite=h.match(ROOM)?.[0]||''}
+ else if(h==='share'&&FB)view='share';
  else if(['recipes','shop','safety','ai'].includes(h))view=h;
- for(const v of['plan','recipes','detail','shop','add','safety','ai'])$(v).hidden=v!==view;
+ for(const v of['plan','recipes','detail','shop','add','safety','ai','share'])$(v).hidden=v!==view;
  const tab=['detail','add','ai'].includes(view)?'recipes':view;document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  draw();if(was!==view||view==='detail')scrollTo(0,0)}
+document.querySelectorAll('.shl').forEach(x=>{x.hidden=!FB;if(room)x.textContent='共有中'});
 $('f-kw').innerHTML=KS.map((a,i)=>`<label><input type="checkbox" id="f-k-${i}">${a}</label>`).join('');
 $('f-al').innerHTML=AL.map((a,i)=>`<label><input type="checkbox" id="f-al-${i}">${a}</label>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -365,6 +405,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if('again'in d)setMood(meal,moodOf(meal))
  else if(d.kw){kw=kw===d.kw?'':d.kw;draw()}
  else if(d.aik){aik=aik.includes(d.aik)?aik.filter(x=>x!==d.aik):[...aik,d.aik];drawAi()}
+ else if(b.id==='sh-start')startShare();
+ else if(b.id==='sh-join')joinShare(invite);
+ else if(b.id==='sh-no'){invite='';location.hash='plan'}
+ else if(b.id==='sh-stop'){if(done.stop)stopShare();else{done.stop=1;drawShare()}}
+ else if(b.id==='sh-send'&&navigator.share)navigator.share({title:'もぐもぐ幼児ごはん',text:'もぐもぐ幼児ごはんを一緒に使おう',url:link()}).catch(()=>{});
+ else if(b.id==='sh-copy'||b.id==='sh-send')(async()=>{try{await navigator.clipboard.writeText(link());say('招待リンクをコピーしました')}catch{say('コピーできませんでした')}})();
  else if(b.id==='ai-copy')(async()=>{try{await navigator.clipboard.writeText(prompt2());say('コピーしました')}catch{say('コピーできませんでした。「お願い文を見る」から選んでコピーしてください')}})()
  else if(d.av){const a=avoid();put('settings','family',{...S.settings.family,avoid:a.includes(d.av)?a.filter(x=>x!==d.av):[...a,d.av]})}
  else if(b.id==='milk')put('settings','family',{...S.settings.family,avoid:avoid(),milk:!useMilk()});
@@ -380,6 +426,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.rm)put('shop',d.rm,null)
  else if(b.id==='clr')Object.entries(S.shop).filter(x=>x[1].done).forEach(x=>put('shop',x[0],null));
  else if(b.id==='cpy')(async()=>{try{await navigator.clipboard.writeText(Object.values(S.shop).filter(x=>!x.done).map(x=>x.n+(x.x?' '+amt(x.n,+x.x):'')).join('\n'));say('コピーしました')}catch{say('コピーできませんでした')}})()});
+$('shb').addEventListener('submit',e=>{e.preventDefault();joinShare($('sh-code').value)});
 $('q').addEventListener('input',drawList);
 $('aif').addEventListener('input',drawAi);$('aif').addEventListener('submit',e=>e.preventDefault());$('aig').addEventListener('submit',e=>{e.preventDefault();fromAi()});
 $('shopf').addEventListener('submit',e=>{e.preventDefault();const v=$('shop-new').value.trim();if(v){put('shop',rid('s'),{n:v,x:0,done:false});$('shop-new').value=''}});

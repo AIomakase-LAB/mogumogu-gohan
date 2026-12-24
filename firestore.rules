@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 32桁の共有コードを知っている人だけが、その家族のデータを読み書きできる。コードの一覧は取れない
+    match /rooms/{room}/{col}/{id} {
+      function okRoom() {
+        return room.matches('^[0-9a-f]{32}$') && col in ['mark', 'own', 'shop', 'plan', 'settings'];
+      }
+      allow read, delete: if okRoom();
+      allow create, update: if okRoom() && id.size() <= 64 && request.resource.data.size() <= 20;
+    }
+  }
+}
