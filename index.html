@@ -227,7 +227,7 @@ function put(c,id,v){v?S[c][id]=v:delete S[c][id];pend[c+'/'+id]=v||null;keep();
 let offPlan,subDay;
 function subPlan(){subDay=day();offPlan?.();const d=subDay;offPlan=db.doc('plan/'+d).onSnapshot(s=>{if(('plan/'+d) in pend)return;S.plan=s.exists?{[d]:{...s.data()}}:{};keep();draw()},()=>{})}
 /* 家族との共有: Firebase（Firestore）の rooms/{32桁のコード}/ 以下に保存する。FB は公開してよい接続情報で、守りは firestore.rules と共有コード */
-const FB=null;
+const FB={apiKey:'AIzaSyBgOUg2Y-odIxoSI3Fq7noue238ofknd4Q',authDomain:'kodomoresipi.firebaseapp.com',projectId:'kodomoresipi',appId:'1:976087989103:web:95314aa9f88eef3d00869a'};
 const RK='mogu1room',ROOM=/[0-9a-f]{32}/;let room='',live='',invite='';try{room=localStorage.getItem(RK)||''}catch{}
 async function fbDb(code){const[{initializeApp,getApps},f]=await Promise.all([import('./vendor/firebase/firebase-app.js'),import('./vendor/firebase/firebase-firestore.js')]);
  const app=getApps()[0]||initializeApp(FB);let fs;try{fs=f.initializeFirestore(app,{ignoreUndefinedProperties:true,...FB.opt})}catch{fs=f.getFirestore(app)}
@@ -242,22 +242,25 @@ const slow=(p,ms=15000)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Err
 const flat=(cs)=>Object.fromEntries(cs.flatMap(c=>Object.entries(S[c]).map(([id,v])=>[c+'/'+id,v])));
 const restart=()=>{keep();history.replaceState(null,'','#share');location.reload()};
 let working=false;
-async function startShare(){const code=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');working=true;drawShare();
- try{const d=await fbDb(code);await slow(d.doc('settings/room').set({v:1}))}catch{working=false;drawShare();say('共有を始められませんでした。電波のよいところで、もう一度お試しください');return}
- S.settings.room={v:1};const t=day();S.plan=S.plan[t]?{[t]:S.plan[t]}:{};pend=flat(['mark','own','shop','settings','plan']);localStorage.setItem(RK,code);restart()}
+async function startShare(){const code=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');working=true;drawShare();const t=day(),up=flat(['mark','own','shop','settings','plan']);delete up['settings/room'];for(const k in up)if(k.startsWith('plan/')&&k!=='plan/'+t)delete up[k];
+ // 全部送り終えてから目印を置く。相手は目印がないと参加できないので、使わない食材などの読み落としが起きない
+ try{const d=await fbDb(code);await slow(Promise.all(Object.entries(up).map(([k,v])=>d.doc(k).set(v))),30000);await slow(d.doc('settings/room').set({v:1}))}catch{working=false;drawShare();say('共有を始められませんでした。電波のよいところで、もう一度お試しください');return}
+ S.settings.room={v:1};S.plan=S.plan[t]?{[t]:S.plan[t]}:{};pend={};localStorage.setItem(RK,code);restart()}
 async function joinShare(text){const code=String(text).toLowerCase().match(ROOM)?.[0];if(!code){say('招待リンクかコードを貼りつけてください');return}if(code===room){say('もう参加しています');return}
- working=true;drawShare();let g;try{const d=await fbDb(code);const[mark,own,shop,settings]=await slow(Promise.all(['mark','own','shop','settings'].map(d.all)));g={mark,own,shop,settings}}catch{working=false;drawShare();say('つながりませんでした。電波のよいところで、もう一度お試しください');return}
+ working=true;drawShare();let g,d;try{d=await fbDb(code);const[mark,own,shop,settings]=await slow(Promise.all(['mark','own','shop','settings'].map(d.all)));g={mark,own,shop,settings}}catch{working=false;drawShare();say('つながりませんでした。電波のよいところで、もう一度お試しください');return}
  if(!g.settings.room){working=false;drawShare();say('この招待は見つかりませんでした。リンクをもう一度確かめてください');return}
  // この端末の内容も足す。使わない食材は安全のため両方を合わせる
  pend={};for(const c of['mark','own','shop'])for(const id in S[c])if(!(id in g[c]))pend[c+'/'+id]=S[c][id];
  const a=S.settings.family?.avoid||[],b=g.settings.family?.avoid||[];if(a.some(x=>!b.includes(x)))pend['settings/family']={...S.settings.family,...g.settings.family,avoid:[...new Set([...b,...a])]};
  S.plan={};for(const c of['mark','own','shop','settings'])S[c]={...g[c]};for(const k in pend){const[c,id]=k.split('/');S[c][id]=pend[k]}
+ // ここで送れなかった分は pend に残り、次につながったときに送られる
+ try{await slow(Promise.all(Object.entries(pend).map(([k,v])=>d.doc(k).set(v))));pend={}}catch{}
  localStorage.setItem(RK,code);restart()}
 function stopShare(){localStorage.removeItem(RK);pend={};delete S.settings.room;restart()}
 const link=()=>location.origin+location.pathname+'#join-'+room;
 function drawShare(){const n=Object.keys(pend).length,b=(id,t,c='main')=>`<button class="${c}" id="${id}"${working?' disabled':''}>${t}</button>`;
  $('shb').innerHTML=working?'<p style="font-weight:700">つないでいます…</p>':invite&&invite!==room?`<h2>招待が届いています</h2><p style="margin:6px 0 14px">参加すると、買い物リスト、自分のレシピ、献立、お気に入り、食べ具合、使わない食材が共有されます。${room?'今の共有からは抜けます。':''}この端末にある内容も、共有先に追加されます。</p><div class="row">${b('sh-join','参加する')}${b('sh-no','やめておく','chip')}</div>`
- :room?`<p style="font-weight:700">${live==='ok'?'共有中です。変更はすぐに相手の画面へ届きます。':live==='ng'?'共有先に接続できません。変更はこの端末に残しています。':'接続を待っています。変更はこの端末に残り、つながると届きます。'}</p>${n&&live!=='ok'?`<p class="s">まだ届いていない変更：${n}件</p>`:''}
+ :room?`<p style="font-weight:700">${live==='ok'?'共有中です。変更は数秒で相手の画面に届きます。':live==='ng'?'共有先に接続できません。変更はこの端末に残しています。':'接続を待っています。変更はこの端末に残り、つながると届きます。'}</p>${n&&live!=='ok'?`<p class="s">まだ届いていない変更：${n}件</p>`:''}
  <h2 style="margin-top:22px">家族を招待する</h2><p style="margin:6px 0 14px">LINEなどで招待リンクを送り、相手に「参加する」を押してもらいます。リンクを知っている人は誰でも見たり書きかえたりできるので、家族以外には送らないでください。</p><div class="row">${b('sh-send','招待リンクを送る')}${b('sh-copy','リンクをコピー','chip')}</div>
  <div class="blk"><h2>共有をやめる</h2><p style="margin:6px 0 14px">この端末だけが共有から抜けます。今の内容はこの端末に残り、相手の画面にも残ります。</p>${b('sh-stop',done.stop?'本当に共有をやめる':'共有をやめる','chip')}</div>`
  :`<h2>新しく共有を始める</h2><p style="margin:6px 0 14px">最初の1人だけが押します。この端末の内容が共有され、次の画面で家族を招待できます。</p>${b('sh-start','共有を始める')}
