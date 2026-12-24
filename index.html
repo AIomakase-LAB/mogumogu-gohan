@@ -86,8 +86,7 @@ form label{display:block;font-weight:700;margin-top:16px}form input:not([type=ch
  <label>料理名<input id="f-name" required maxlength="40"></label>
  <label>種類<select id="f-cat"><option>主食</option><option>主菜</option><option>副菜</option><option>汁もの</option><option>おやつ</option></select></label>
  <label>時間（分）<input id="f-min" type="number" inputmode="numeric" min="1" max="240"></label>
- <label>何食分の材料か（2歳児の1食で数える）<input id="f-sv" type="number" inputmode="numeric" min="1" max="30" placeholder="1"></label>
- <label>材料（1行にひとつ、量も書くと栄養を計算できます）<textarea id="f-ing" rows="5" required placeholder="にんじん 20g"></textarea></label>
+ <label>材料（2歳児の1食分の量を、1行にひとつ）<textarea id="f-ing" rows="5" required placeholder="にんじん 20g"></textarea></label>
  <label>作り方（1行にひとつ）<textarea id="f-steps" rows="5" required></textarea></label>
  <label>切り方・メモ<textarea id="f-memo" rows="2"></textarea></label>
  <p style="font-weight:700;margin-top:16px">キーワード</p><div class="row" id="f-kw"></div>
@@ -486,8 +485,8 @@ function readIng(line){const t=line.normalize('NFKC').replace(/⁄/g,'/').replac
 const NC=new WeakMap();
 function ownNu(o){let c=NC.get(o);if(c)return c;const v=[0,0,0,0,0,0],miss=[];let ok=0;for(const l of o.ings||[]){const x=readIng(String(l));if(!x)continue;if(x.why){miss.push(l+'（'+x.why+'）');continue}ok++;x.f[1].forEach((a,i)=>v[i]+=a*x.g/100)}
  c={v,miss,ok};NC.set(o,c);return c}
-const ownN=o=>{const c=ownNu(o),n=+o.sv||0;return c.ok&&n?{nu:c.v.slice(0,5).map(x=>x/n),salt:c.v[5]/n}:{}};
-const owns=()=>Object.entries(S.own).map(([id,o])=>({...ownN(o),o,sv:+o.sv||0,id,own:1,n:o.n,c:o.c,t:o.t,ings:o.ings||[],st:o.st||[],cut:o.cut,al:o.al||[],k:o.k||[],f:'',v:['dice','#f3c98a','#fff4dc','#d98b52']}));
+const ownN=o=>{const c=ownNu(o);return c.ok?{nu:c.v.slice(0,5),salt:c.v[5]}:{}};
+const owns=()=>Object.entries(S.own).map(([id,o])=>({...ownN(o),o,id,own:1,n:o.n,c:o.c,t:o.t,ings:o.ings||[],st:o.st||[],cut:o.cut,al:o.al||[],k:o.k||[],f:'',v:['dice','#f3c98a','#fff4dc','#d98b52']}));
 const find=id=>R.find(r=>r.id===id)||owns().find(r=>r.id===id);
 /* 料理の絵 */
 function art(v,big){const[f,a,b,c]=v,P=[[36,40],[58,34],[70,52],[48,56],[32,62],[62,70],[46,74],[78,66],[24,50],[52,44]];
@@ -534,7 +533,7 @@ function drawPlan(){const m=menu();$('date').textContent=new Date().toLocaleDate
  const w=moodOf(meal);$('moodm').textContent=MEALS[meal][0]==='おやつ'?'おやつ':MEALS[meal][0]+'ごはん';$('moods').innerHTML=KS.map(k=>`<button class="chip" data-mood="${k}" aria-pressed="${w.includes(k)}">${k}</button>`).join('')+'<button class="chip" data-again>別の組み合わせ</button>';
  const all=Object.values(m),mk=useMilk(),mine=all.filter(r=>r.own),no=mine.filter(r=>!r.nu).length,part=mine.filter(r=>r.nu&&ownNu(r.o).miss.length).length,t=all.reduce((s,r)=>s+(r.salt||0),0)+(mk?.2:0);
  $('nut').innerHTML=NT.map((_,j)=>nrow(j,all.reduce((s,r)=>s+(r.nu?r.nu[j]:0),0)+(mk?MILK[j]:0))).join('')+`<li><div><b>食塩</b><span>${t.toFixed(1)}g<small>／2.5〜3.0g未満</small></span></div><div class="bar" aria-hidden="true"><i style="width:${Math.min(100,t/3.75*100)}%"></i><b style="left:${2.5/3.75*100}%"></b></div></li>`;
- $('nown').textContent=(no?'自分のレシピ'+no+'品の栄養は含まれていません。レシピの画面で「何食分か」を選ぶか、材料の量を書くと計算できます。':'')+(part?'自分のレシピ'+part+'品は、一部の材料を除いて計算しています。':'');$('milkp').hidden=avoid().includes('乳');$('milk').setAttribute('aria-pressed',mk);
+ $('nown').textContent=(no?'自分のレシピ'+no+'品の栄養は含まれていません。材料の量を書くと計算できます。':'')+(part?'自分のレシピ'+part+'品は、一部の材料を除いて計算しています。':'');$('milkp').hidden=avoid().includes('乳');$('milk').setAttribute('aria-pressed',mk);
  $('avoid').innerHTML=AL.map(a=>`<button class="chip" data-av="${a}" aria-pressed="${avoid().includes(a)}">${a}</button>`).join('')}
 function drawList(){const q=$('q').value.trim();
  $('cats').innerHTML=['すべて','主食','主菜','副菜','汁もの','おやつ','お気に入り','自分の'].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
@@ -547,9 +546,9 @@ function drawList(){const q=$('q').value.trim();
 const FR=[[.1,'少々'],[.25,'1/4'],[1/3,'1/3'],[.5,'1/2'],[2/3,'2/3'],[.75,'3/4'],[1,'1']];
 const frac=x=>{let w=Math.floor(x+.04),f=x-w;if(f<.06)return''+w;const b=FR.slice(w?1:0).reduce((p,c)=>Math.abs(c[0]-f)<Math.abs(p[0]-f)?c:p);return b[0]===1?''+(w+1):w?w+'と'+b[1]:b[1]};
 function amt(n,x){const u=ING[n]?.[0]||'';if(u==='g'||u==='ml')return(x<10?Math.round(x*2)/2:Math.round(x))+u;if(u==='個')return frac(x)+'個';if(x>=3)return'大さじ'+frac(x/3);const f=frac(x);return f==='少々'?f:'小さじ'+f}
-function ownBox(r){const c=ownNu(r.o),n=r.sv;return `<div class="row" style="justify-content:space-between;margin:10px 0"><b>この材料は何食分？</b><div class="step"><button data-sv="-1" aria-label="食分を減らす">−</button><b>${n?n+'食分':'未選択'}</b><button data-sv="1" aria-label="食分を増やす">＋</button></div></div><p class="s">2歳児が1回に食べる量で数えます。大人1人分は、2歳児の約2食分がめやすです。</p>${!n?'<p style="margin-top:8px;font-weight:700">＋を押して何食分か選ぶと、1食分の栄養が出ます。</p>':''}${!c.ok?'<p style="margin-top:8px;font-weight:700">計算できる材料がありません。「にんじん 20g」のように量を書いてください。</p>':''}${c.miss.length?`<p style="margin-top:8px"><b>計算に入っていない材料：</b>${esc(c.miss.join('、'))}。その分、実際より少なく出ています。</p>`:''}`}
+function ownBox(r){const c=ownNu(r.o);return `<p class="s" style="margin-top:6px">書いてある材料を、2歳児の1食分として計算しています。</p>${c.v[0]>350||c.v[5]>1.5?'<p style="margin-top:8px;font-weight:700">2歳児の1食分としては多すぎます。家族分の量が書いてあるときは、「編集」で1食分の量に直してください。</p>':''}${!c.ok?'<p style="margin-top:8px;font-weight:700">計算できる材料がありません。「にんじん 20g」のように量を書いてください。</p>':''}${c.miss.length?`<p style="margin-top:8px"><b>計算に入っていない材料：</b>${esc(c.miss.join('、'))}。その分、実際より少なく出ています。</p>`:''}`}
 function drawDetail(){const r=find(cur);if(!r){$('detail').innerHTML='<div class="w view"><h1>レシピが見つかりません</h1><p><a href="#recipes" style="color:inherit">レシピ一覧へ</a></p></div>';return}
- const n=por[r.id]||r.d||1,k=S.mark[r.id]||{},bad=(r.al||[]).filter(a=>avoid().includes(a));
+ const n=por[r.id]||1,k=S.mark[r.id]||{},bad=(r.al||[]).filter(a=>avoid().includes(a));
  $('detail').innerHTML=`<div class="top"><div class="w"><a href="#recipes" style="color:inherit;font-weight:700;display:inline-block;padding:8px 0">レシピ一覧へ</a>${art(r.v)}<h1 style="margin-top:12px">${esc(r.n)}</h1><p>${esc(r.c)}${r.t?'・約'+esc(r.t)+'分':''}${r.salt!=null?'・食塩 約'+r.salt.toFixed(1)+'g（1食）':''}</p></div></div><div class="w">
  ${bad.length?`<p style="color:var(--red);font-weight:700">「使わない食材」の${esc(bad.join('・'))}を含みます</p>`:''}
  <div class="row"><button class="chip" data-fav aria-pressed="${!!k.fav}">お気に入り</button>${r.own?`<a class="chip" href="#edit-${esc(r.id)}" style="color:inherit;text-decoration:none">編集</a><button class="chip" data-del>${done.del===r.id?'本当に削除する':'削除'}</button>`:''}</div>
@@ -602,7 +601,7 @@ function parse(t){const o={ing:[],st:[],cut:[],al:[]},H=[['n',/^(料理名|レ�
 const setW=t=>{$('f-warn').hidden=!t;$('f-warn').textContent=t};
 function fromAi(){const o=parse($('ai-a').value);if(!o.n||!o.ing.length||!o.st.length){say('料理名、材料、作り方が読み取れませんでした。答え全体を貼りつけてください');return}
  $('rf').reset();editing='';const it=o.ing.join('\n'),al=AL.filter(a=>ALW[a].test(it)||o.al.join(' ').includes(a)),cats=[...$('f-cat').options].map(x=>x.value);
- $('f-name').value=o.n.slice(0,40);$('f-cat').value=cats.find(c=>(o.c||'').includes(c))||$('ai-cat').value;$('f-min').value=(o.t||'').normalize('NFKC').match(/\d+/)?.[0]||'';$('f-sv').value=1;$('f-ing').value=it;$('f-steps').value=o.st.join('\n');$('f-memo').value=o.cut.join('\n');
+ $('f-name').value=o.n.slice(0,40);$('f-cat').value=cats.find(c=>(o.c||'').includes(c))||$('ai-cat').value;$('f-min').value=(o.t||'').normalize('NFKC').match(/\d+/)?.[0]||'';$('f-ing').value=it;$('f-steps').value=o.st.join('\n');$('f-memo').value=o.cut.join('\n');
  AL.forEach((a,i)=>$('f-al-'+i).checked=al.includes(a));KS.forEach((k,i)=>$('f-k-'+i).checked=aik.includes(k));
  const ng=[...new Set((o.n+'\n'+it).match(NG)||[])],bad=al.filter(a=>avoid().includes(a));
  setW((bad.length?'「使わない食材」の'+bad.join('・')+'が入っています。このままでは一覧に出ません。':'')+(ng.length?'のどに詰まりやすい、または調理に注意がいる食材があります（'+ng.join('・')+'）。安全メモを見てください。':'')+'AIの答えには間違いがあります。材料、アレルゲン、大きさ、加熱を確かめてから保存してください。');
@@ -610,7 +609,7 @@ function fromAi(){const o=parse($('ai-a').value);if(!o.n||!o.ing.length||!o.st.l
 function draw(){({share:drawShare,ai:drawAi,plan:drawPlan,recipes:drawList,detail:drawDetail,shop:drawShop}[view]||(()=>{}))()}
 let editing='';
 function route(){const h=location.hash.slice(1)||'plan',was=view;cur='';view='plan';
- if(h.startsWith('r-')){view='detail';cur=h.slice(2)}else if(h==='add'||h.startsWith('edit-')){view='add';const id=h.startsWith('edit-')?h.slice(5):'',o=S.own[id];if(id!==editing){$('rf').reset();if(o){$('f-name').value=o.n;$('f-cat').value=o.c;$('f-min').value=o.t||'';$('f-sv').value=o.sv||'';$('f-ing').value=(o.ings||[]).join('\n');$('f-steps').value=(o.st||[]).join('\n');$('f-memo').value=o.cut||'';AL.forEach((a,i)=>$('f-al-'+i).checked=(o.al||[]).includes(a));KS.forEach((k,i)=>$('f-k-'+i).checked=(o.k||[]).includes(k))}setW('')}editing=o?id:''}
+ if(h.startsWith('r-')){view='detail';cur=h.slice(2)}else if(h==='add'||h.startsWith('edit-')){view='add';const id=h.startsWith('edit-')?h.slice(5):'',o=S.own[id];if(id!==editing){$('rf').reset();if(o){$('f-name').value=o.n;$('f-cat').value=o.c;$('f-min').value=o.t||'';$('f-ing').value=(o.ings||[]).join('\n');$('f-steps').value=(o.st||[]).join('\n');$('f-memo').value=o.cut||'';AL.forEach((a,i)=>$('f-al-'+i).checked=(o.al||[]).includes(a));KS.forEach((k,i)=>$('f-k-'+i).checked=(o.k||[]).includes(k))}setW('')}editing=o?id:''}
  else if(FB&&h.startsWith('join-')){view='share';invite=h.match(ROOM)?.[0]||''}
  else if(h==='share'&&FB)view='share';
  else if(['recipes','shop','safety','ai'].includes(h))view=h;
@@ -641,10 +640,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.cat){cat=d.cat;draw()}else if(d.tog){tog[d.tog]^=1;draw()}
  else if('fav'in d){const k=S.mark[cur]||{};put('mark',cur,{...k,fav:!k.fav})}
  else if(d.re){const k=S.mark[cur]||{},off=k.react===d.re;put('mark',cur,{...k,react:off?'':d.re,at:off?'':day()})}
- else if(d.por){const r=find(cur);por[cur]=Math.max(1,Math.min(10,(por[cur]||r.d)+ +d.por));draw()}
+ else if(d.por){const r=find(cur);por[cur]=Math.max(1,Math.min(10,(por[cur]||1)+ +d.por));draw()}
  else if(d.st){done[cur+d.st]^=1;b.setAttribute('aria-pressed',!!done[cur+d.st])}
- else if(d.sv){const o=S.own[cur];if(o)put('own',cur,{...o,sv:Math.max(1,Math.min(30,(+o.sv||0)+ +d.sv))})}
- else if('buy'in d){const r=find(cur);buy([[r,por[cur]||r.d||1]])}
+ else if('buy'in d){const r=find(cur);buy([[r,por[cur]||1]])}
  else if('del'in d){if(done.del===cur){const id=cur;done.del='';put('own',id,null);location.hash='recipes'}else{done.del=cur;draw()}}
  else if(d.ck)put('shop',d.ck,{...S.shop[d.ck],done:!S.shop[d.ck].done})
  else if(d.rm)put('shop',d.rm,null)
@@ -655,7 +653,7 @@ $('q').addEventListener('input',drawList);
 $('aif').addEventListener('input',drawAi);$('aif').addEventListener('submit',e=>e.preventDefault());$('aig').addEventListener('submit',e=>{e.preventDefault();fromAi()});
 $('shopf').addEventListener('submit',e=>{e.preventDefault();const v=$('shop-new').value.trim();if(v){put('shop',rid('s'),{n:v,x:0,done:false});$('shop-new').value=''}});
 $('rf').addEventListener('submit',e=>{e.preventDefault();const L=i=>$(i).value.split('\n').map(x=>x.trim()).filter(Boolean),id=editing||rid('own');
- const o={n:$('f-name').value.trim(),c:$('f-cat').value,t:+$('f-min').value||0,sv:+$('f-sv').value||0,ings:L('f-ing'),st:L('f-steps'),cut:$('f-memo').value.trim(),al:AL.filter((a,i)=>$('f-al-'+i).checked),k:KS.filter((a,i)=>$('f-k-'+i).checked)};
+ const o={n:$('f-name').value.trim(),c:$('f-cat').value,t:+$('f-min').value||0,ings:L('f-ing'),st:L('f-steps'),cut:$('f-memo').value.trim(),al:AL.filter((a,i)=>$('f-al-'+i).checked),k:KS.filter((a,i)=>$('f-k-'+i).checked)};
  if(!o.n||!o.ings.length||!o.st.length){say('料理名、材料、作り方を入れてください');return}
  put('own',id,o);$('rf').reset();setW('');editing='';location.hash='r-'+id;say('保存しました')});
 addEventListener('hashchange',route);route();boot();
