@@ -38,14 +38,14 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;mi
 <main>
 <section id="plan">
  <div class="top"><div class="w"><div class="row" style="justify-content:space-between"><p id="date" style="font-weight:700"></p><a class="chip shl" href="#share" hidden style="color:inherit;text-decoration:none">家族と共有</a></div><h1>2歳の今日のごはん</h1>
- <div class="row" id="meals" style="margin-top:12px"></div><div class="tray" id="tray"></div>
+ <div class="row" id="meals" style="margin-top:12px"></div><div class="tray" id="tray"></div><p id="nsum" style="font-weight:700;margin-top:12px"></p>
  <div class="row" style="margin-top:14px"><button class="main" id="toShop">この食事の材料を買い物リストへ</button></div>
  <h2 style="margin-top:22px">気分でえらぶ</h2><p style="font-size:14px;margin:2px 0 10px">キーワードを選ぶと、<span id="moodm"></span>の献立を組み直します。</p><div class="row" id="moods"></div>
  <p style="margin-top:14px"><a href="#ai" style="color:inherit;font-weight:700;display:inline-block;padding:8px 0">AIに新しいレシピを考えてもらう</a></p>
  <p style="margin-top:14px;font-size:14px">量は2歳児の1食分のめやすです。朝とおやつに牛乳を100mlずつ添えると、1日のエネルギーのめやす（900〜950kcal）に近づきます。牛乳を避けている場合は、代わりのものをかかりつけ医に相談してください。食べる量には個人差があるので、残しても無理にすすめず、体重の増え方を見ながら加減してください。</p></div></div>
- <div class="w"><h2>1日の栄養のめやす</h2><p class="s" style="margin-top:4px">朝・昼・おやつ・夕の合計です。線は1日のめやすの位置です。</p>
- <p id="milkp" style="margin-top:10px"><button class="chip" id="milk">牛乳200mlを足して計算</button></p><ul class="nut" id="nut"></ul><p id="nown" style="font-weight:700;margin:6px 0"></p>
- <p class="s">めやすは1〜2歳の1日分で、日本人の食事摂取基準（2025年版）によります。エネルギーは必要量、たんぱく質・カルシウム・鉄は推奨量、食塩は「未満」におさえたい目標量です（女の子〜男の子）。毎日ぴったりでなくてよく、数日から1週間の平均で見てください。</p>
+ <div class="w"><h2 id="nuth"></h2><p class="s" id="nutd" style="margin-top:4px"></p>
+ <div class="row" id="nutv" style="margin-top:10px"></div><p id="milkp" style="margin-top:10px"><button class="chip" id="milk"></button></p><ul class="nut" id="nut"></ul><p id="nown" style="font-weight:700;margin:6px 0"></p>
+ <p class="s">めやすは1〜2歳の1日分で、日本人の食事摂取基準（2025年版）によります。エネルギーは必要量、たんぱく質・カルシウム・鉄は推奨量、食塩は「未満」におさえたい目標量です（女の子〜男の子）。1食ごとのめやすは、これを朝30％・昼27％・おやつ13％・夕30％に、このアプリの献立に合わせて分けたものです。毎食ぴったりでなくてよく、数日から1週間の平均で見てください。</p>
  <p class="s" style="margin-top:6px">日本食品標準成分表2020年版（八訂）の値をもとにした概算です。ゆでて流れる分や製品の違いは含みません。</p>
  <div class="blk"><h2>使わない食材</h2><p class="s" style="margin:4px 0 12px">アレルギーなどで避けたいものを選ぶと、献立とレシピから外れます。</p><div class="row" id="avoid"></div>
  <p class="s" style="margin-top:12px">落花生、くるみ、カシューナッツ、そばは収録レシピの材料に使っていません。だし、パン、みそなどの加工品は製品ごとに原料が違うので、必ず表示も見てください。しらすとわかめはえび・かにが混ざることがあるため、えび・かに扱いにしています。</p></div></div>
@@ -563,16 +563,22 @@ function setMood(k,w){const m=menu(),mine=slots(k),was=new Set(mine.map(x=>m[x]?
 /* 栄養: [名前, 単位, 小数, 女のめやす, 男のめやす] 1〜2歳・1日（食事摂取基準2025年版） */
 const NT=[['エネルギー','kcal',0,900,950],['たんぱく質','g',1,20,20],['カルシウム','mg',0,400,450],['鉄','mg',1,4,4],['食物繊維','g',1]];
 const MILK=NU['牛乳'].map(x=>x*200);
-const nrow=(j,v)=>{const[n,u,f,a,b]=NT[j],mx=b?b*1.25:1;return `<li><div><b>${n}</b><span>${v.toFixed(f)}${u}${b?`<small>／${a===b?a:a+'〜'+b}${u}</small>`:''}</span></div>${b?`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,v/mx*100)}%"></i><b style="left:${a/mx*100}%"></b></div>`:''}</li>`};
+/* 1日のめやすを各食に分ける割合と、添える牛乳(ml) */
+const SH={a:.3,b:.27,o:.13,c:.3},ML={a:100,b:0,o:100,c:0};
+const nrow=(j,v,q=1)=>{let[n,u,f,a,b]=NT[j];if(b){a=+(a*q).toFixed(f);b=+(b*q).toFixed(f)}const mx=b?b*1.25:1;return `<li><div><b>${n}</b><span>${v.toFixed(f)}${u}${b?`<small>／${a===b?a:a+'〜'+b}${u}</small>`:''}</span></div>${b?`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,v/mx*100)}%"></i><b style="left:${a/mx*100}%"></b></div>`:''}</li>`};
 const useMilk=()=>!avoid().includes('乳')&&S.settings.family?.milk!==false;
-const hr=new Date().getHours();let meal=hr<10?'a':hr<14?'b':hr<16?'o':'c',cat='すべて',tog={quick:0,fz:0,fe:0,ca:0},kw='',aik=[],por={},done={},view='plan',cur;
+const hr=new Date().getHours();let meal=hr<10?'a':hr<14?'b':hr<16?'o':'c',cat='すべて',tog={quick:0,fz:0,fe:0,ca:0},kw='',aik=[],nutv='meal',por={},done={},view='plan',cur;
 function drawPlan(){const m=menu();$('date').textContent=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
  $('meals').innerHTML=Object.entries(MEALS).map(([k,v])=>`<button class="chip" data-meal="${k}" aria-pressed="${k===meal}">${v[0]}</button>`).join('');
  $('tray').innerHTML=MEALS[meal][1].map(s=>{const r=m[s[0]];return r?`<div class="dish"><a href="#r-${esc(r.id)}">${art(r.v)}${esc(r.n)}</a>${pool(s).length>1?`<button data-swap="${s[0]}" aria-label="${esc(r.n)}を別の料理に変える">変える</button>`:''}</div>`:`<div class="dish"><p style="padding:24px 4px">${s[1]}は条件に合うレシピがありません</p></div>`}).join('');
  const w=moodOf(meal);$('moodm').textContent=MEALS[meal][0]==='おやつ'?'おやつ':MEALS[meal][0]+'ごはん';$('moods').innerHTML=KS.map(k=>`<button class="chip" data-mood="${k}" aria-pressed="${w.includes(k)}">${k}</button>`).join('')+'<button class="chip" data-again>別の組み合わせ</button>';
- const all=Object.values(m),mk=useMilk(),mine=all.filter(r=>r.own),no=mine.filter(r=>!r.nu).length,part=mine.filter(r=>r.nu&&ownNu(r.o).miss.length).length,t=all.reduce((s,r)=>s+(r.salt||0),0)+(mk?.2:0);
- $('nut').innerHTML=NT.map((_,j)=>nrow(j,all.reduce((s,r)=>s+(r.nu?r.nu[j]:0),0)+(mk?MILK[j]:0))).join('')+`<li><div><b>食塩</b><span>${t.toFixed(1)}g<small>／2.5〜3.0g未満</small></span></div><div class="bar" aria-hidden="true"><i style="width:${Math.min(100,t/3.75*100)}%"></i><b style="left:${2.5/3.75*100}%"></b></div></li>`;
- $('nown').textContent=(no?'自分のレシピ'+no+'品の栄養は含まれていません。材料の量を書くと計算できます。':'')+(part?'自分のレシピ'+part+'品は、一部の材料を除いて計算しています。':'');$('milkp').hidden=avoid().includes('乳');$('milk').setAttribute('aria-pressed',mk);
+ {const v=slots(meal).map(k=>m[k]).filter(Boolean),l=useMilk()?ML[meal]:0,f=j=>v.reduce((s,r)=>s+(r.nu?r.nu[j]:0),0)+MILK[j]*l/200,o=v.filter(r=>!r.nu).length;
+ $('nsum').textContent=(MEALS[meal][0]==='おやつ'?'おやつ':MEALS[meal][0]+'ごはん')+'の合計'+(l?'（牛乳'+l+'ml込み）':'')+'：'+Math.round(f(0))+'kcal・カルシウム'+Math.round(f(2))+'mg・鉄'+f(3).toFixed(1)+'mg・食塩'+(v.reduce((s,r)=>s+(r.salt||0),0)+l/1000).toFixed(1)+'g'+(o?'（自分のレシピ'+o+'品を除く）':'')}
+ const dayv=nutv==='day',nm=MEALS[meal][0]==='おやつ'?'おやつ':MEALS[meal][0]+'ごはん',all=dayv?Object.values(m):slots(meal).map(k=>m[k]).filter(Boolean),q=dayv?1:SH[meal],ml=dayv?200:ML[meal],mk=useMilk()&&ml>0,mine=all.filter(r=>r.own),no=mine.filter(r=>!r.nu).length,part=mine.filter(r=>r.nu&&ownNu(r.o).miss.length).length,t=all.reduce((s,r)=>s+(r.salt||0),0)+(mk?ml/1000:0),s1=(2.5*q).toFixed(1),s2=(3*q).toFixed(1);
+ $('nuth').textContent=dayv?'1日の栄養':nm+'の栄養';$('nutd').textContent=(dayv?'朝・昼・おやつ・夕の合計です。':all.map(r=>r.n).join('、')+'の合計です。')+'線はめやすの位置です。';
+ $('nutv').innerHTML=[['meal',nm],['day','1日の合計']].map(([k,l])=>`<button class="chip" data-nutv="${k}" aria-pressed="${nutv===k}">${l}</button>`).join('');
+ $('nut').innerHTML=NT.map((_,j)=>nrow(j,all.reduce((s,r)=>s+(r.nu?r.nu[j]:0),0)+(mk?MILK[j]*ml/200:0),q)).join('')+`<li><div><b>食塩</b><span>${t.toFixed(1)}g<small>／${s1===s2?s1:s1+'〜'+s2}g未満</small></span></div><div class="bar" aria-hidden="true"><i style="width:${Math.min(100,t/(3.75*q)*100)}%"></i><b style="left:${2.5/3.75*100}%"></b></div></li>`;
+ $('nown').textContent=(no?'自分のレシピ'+no+'品の栄養は含まれていません。材料の量を書くと計算できます。':'')+(part?'自分のレシピ'+part+'品は、一部の材料を除いて計算しています。':'');$('milkp').hidden=avoid().includes('乳')||!ml;$('milk').textContent='牛乳'+ml+'mlを足して計算';$('milk').setAttribute('aria-pressed',mk);
  $('avoid').innerHTML=AL.map(a=>`<button class="chip" data-av="${a}" aria-pressed="${avoid().includes(a)}">${a}</button>`).join('')}
 function drawList(){const q=$('q').value.trim();
  $('cats').innerHTML=['すべて','主食','主菜','副菜','汁もの','おやつ','お気に入り','自分の'].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
@@ -585,7 +591,7 @@ function drawList(){const q=$('q').value.trim();
 const FR=[[.1,'少々'],[.25,'1/4'],[1/3,'1/3'],[.5,'1/2'],[2/3,'2/3'],[.75,'3/4'],[1,'1']];
 const frac=x=>{let w=Math.floor(x+.04),f=x-w;if(f<.06)return''+w;const b=FR.slice(w?1:0).reduce((p,c)=>Math.abs(c[0]-f)<Math.abs(p[0]-f)?c:p);return b[0]===1?''+(w+1):w?w+'と'+b[1]:b[1]};
 function amt(n,x){const u=ING[n]?.[0]||'';if(u==='g'||u==='ml')return(x<10?Math.round(x*2)/2:Math.round(x))+u;if(u==='個')return frac(x)+'個';if(x>=3)return'大さじ'+frac(x/3);const f=frac(x);return f==='少々'?f:'小さじ'+f}
-function ownBox(r){const c=ownNu(r.o);return `<p class="s" style="margin-top:6px">書いてある材料を、2歳児の1食分として計算しています。</p>${c.v[0]>350||c.v[5]>1.5?'<p style="margin-top:8px;font-weight:700">2歳児の1食分としては多すぎます。家族分の量が書いてあるときは、「編集」で1食分の量に直してください。</p>':''}${!c.ok?'<p style="margin-top:8px;font-weight:700">計算できる材料がありません。「にんじん 20g」のように量を書いてください。</p>':''}${c.miss.length?`<p style="margin-top:8px"><b>計算に入っていない材料：</b>${esc(c.miss.join('、'))}。その分、実際より少なく出ています。</p>`:''}`}
+function ownBox(r){const c=ownNu(r.o);return `<p class="s" style="margin-top:6px">書いてある材料を、2歳児が1回に食べる量として計算しています。</p>${c.v[0]>350||c.v[5]>1.5?'<p style="margin-top:8px;font-weight:700">2歳児の1食分としては多すぎます。家族分の量が書いてあるときは、「編集」で1食分の量に直してください。</p>':''}${!c.ok?'<p style="margin-top:8px;font-weight:700">計算できる材料がありません。「にんじん 20g」のように量を書いてください。</p>':''}${c.miss.length?`<p style="margin-top:8px"><b>計算に入っていない材料：</b>${esc(c.miss.join('、'))}。その分、実際より少なく出ています。</p>`:''}`}
 function drawDetail(){const r=find(cur);if(!r){$('detail').innerHTML='<div class="w view"><h1>レシピが見つかりません</h1><p><a href="#recipes" style="color:inherit">レシピ一覧へ</a></p></div>';return}
  const n=por[r.id]||1,k=S.mark[r.id]||{},bad=(r.al||[]).filter(a=>avoid().includes(a));
  $('detail').innerHTML=`<div class="top"><div class="w"><a href="#recipes" style="color:inherit;font-weight:700;display:inline-block;padding:8px 0">レシピ一覧へ</a>${art(r.v)}<h1 style="margin-top:12px">${esc(r.n)}</h1><p>${esc(r.c)}${r.t?'・約'+esc(r.t)+'分':''}${r.salt!=null?'・食塩 約'+r.salt.toFixed(1)+'g（1食）':''}</p></div></div><div class="w">
@@ -596,7 +602,7 @@ function drawDetail(){const r=find(cur);if(!r){$('detail').innerHTML='<div class
  <ul class="ing">${r.own?r.ings.map(i=>`<li>${esc(i)}</li>`).join(''):r.ing.map(i=>`<li><span>${i[0]}</span><span>${amt(i[0],i[1]*n)}</span></li>`).join('')}</ul>
  <p style="margin:14px 0"><button class="main" data-buy>買い物リストへ</button></p><p class="s">アレルゲン：${r.al.length?esc(r.al.join('・')):r.own?'未入力':'対象の食材なし'}。加工品は表示も確認してください。</p></div>
  <div><h2>作り方</h2><ol class="st">${r.st.map((s,i)=>`<li><button data-st="${i}" aria-pressed="${!!done[r.id+i]}"><span>${esc(s)}</span></button></li>`).join('')}</ol>${r.f.includes('f')?'<p class="s">冷凍するときは1食ずつ小分けにして、1〜2週間で使い切り、中まで熱くなるよう再加熱してから冷まします。</p>':''}</div></div>
- <div class="blk"><h2>栄養（1食分）</h2>${r.own?ownBox(r):''}${!r.nu?'':`<ul class="ing" style="margin-top:6px">${NT.map((x,j)=>`<li><span>${x[0]}</span><span>${r.nu[j].toFixed(x[2])}${x[1]}${x[3]?`<span class="s">（1日の約${Math.round(r.nu[j]/x[3]*100)}%）</span>`:''}</span></li>`).join('')}<li><span>食塩</span><span>${r.salt.toFixed(1)}g</span></li></ul><p class="s" style="margin-top:8px">％は1〜2歳の女の子の1日分のめやすに対する割合です。日本食品標準成分表2020年版（八訂）をもとにした概算です。${r.own?'1個や1本の重さは標準的な大きさで計算しています。':''}</p>`}</div>
+ <div class="blk"><h2>この料理だけの栄養</h2>${r.own?ownBox(r):''}${!r.nu?'':`<ul class="ing" style="margin-top:6px">${NT.map((x,j)=>`<li><span>${x[0]}</span><span>${r.nu[j].toFixed(x[2])}${x[1]}${x[3]?`<span class="s">（1日の約${Math.round(r.nu[j]/x[3]*100)}%）</span>`:''}</span></li>`).join('')}<li><span>食塩</span><span>${r.salt.toFixed(1)}g</span></li></ul><p class="s" style="margin-top:8px">％は1〜2歳の女の子の1日分のめやすに対する割合です。日本食品標準成分表2020年版（八訂）をもとにした概算です。${r.own?'1個や1本の重さは標準的な大きさで計算しています。':''}</p>`}</div>
  <div class="blk"><h2>食べ具合</h2><div class="row" style="margin-top:10px">${['よく食べた','少し食べた','食べなかった'].map(x=>`<button class="chip" data-re="${x}" aria-pressed="${k.react===x}">${x}</button>`).join('')}</div>${k.at?`<p class="s" style="margin-top:8px">${esc(k.at)} に記録</p>`:''}</div></div>`}
 function drawShop(){const l=Object.entries(S.shop).sort((a,b)=>(a[1].done?1:0)-(b[1].done?1:0)||String(a[1].n).localeCompare(b[1].n,'ja'));
  $('shopl').innerHTML=l.map(([id,x])=>`<li><button class="t" data-ck="${esc(id)}" aria-pressed="${!!x.done}"><span>${esc(x.n)}</span><span>${x.x?esc(amt(x.n,+x.x)):''}</span></button><button class="x" data-rm="${esc(id)}" aria-label="${esc(x.n)}を消す">×</button></li>`).join('')||'<li style="padding:18px 0">まだ何もありません。献立やレシピから材料を追加できます。</li>'}
@@ -662,6 +668,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.meal){meal=d.meal;draw()}
  else if(d.swap){const m=menu(),s=Object.values(MEALS).flatMap(x=>x[1]).find(x=>x[0]===d.swap),p=pool(s),used=Object.values(m).map(r=>r.id),i=p.indexOf(m[d.swap]),w=moodOf(meal),o=[...p.slice(i+1),...p.slice(0,i)],l=w.length?o.filter(r=>hit(r,w)===w.length):o,nx=l.find(r=>!used.includes(r.id))||o.find(r=>!used.includes(r.id))||o[0];
   m[d.swap]=nx;save(m,S.plan[day()]?.mood||{})}
+ else if(d.nutv){nutv=d.nutv;draw()}
  else if(d.mood){const w=moodOf(meal);setMood(meal,w.includes(d.mood)?w.filter(x=>x!==d.mood):[...w.filter(x=>!GR.some(g=>g.includes(x)&&g.includes(d.mood))),d.mood])}
  else if('again'in d)setMood(meal,moodOf(meal))
  else if(d.kw){kw=kw===d.kw?'':d.kw;draw()}
